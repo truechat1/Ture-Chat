@@ -36,6 +36,12 @@ label.sw{display:flex;justify-content:space-between;align-items:center}label.sw 
 <button class="go">সেভ করুন</button><span id="st" role="status"></span></form>
 <div class="card"><b>💸 টাকা তোলার অনুরোধ</b><div id="wds" class="col"></div></div>
 <div class="card"><b>📝 জমা পড়া কাজ (যাচাই করুন)</b><div id="subs" class="col"></div></div>
+<form class="card" id="ef"><b>⭐ পয়েন্ট ও অ্যাড ইউনিট</b>
+<label class="sw">১০০ পয়েন্ট = কত টাকা<input type="number" id="e-rate" min="0.01" step="0.01" style="width:110px" required></label>
+<label class="sw">প্রতি জয়ে পয়েন্ট<input type="number" id="e-points" min="1" style="width:110px" required></label>
+<label class="sw">প্রতি গেমে দিনে কতবার<input type="number" id="e-plays" min="1" max="20" style="width:110px" required></label>
+<textarea id="u0" rows="3" placeholder="অ্যাড ইউনিট কোড ১"></textarea><textarea id="u1" rows="3" placeholder="অ্যাড ইউনিট কোড ২"></textarea><textarea id="u2" rows="3" placeholder="অ্যাড ইউনিট কোড ৩"></textarea>
+<button class="go">সেভ করুন</button></form>
 <form class="card" id="adf"><b>📺 নতুন অ্যাড</b><input id="a-title" placeholder="অ্যাডের নাম" maxlength="80" required><span>ছবি</span><input type="file" id="a-img" accept="image/*"><input id="a-video" type="url" placeholder="অথবা ভিডিওর সরাসরি লিংক (.mp4)"><input id="a-link" type="url" placeholder="স্পনসরের ওয়েবসাইট (ঐচ্ছিক)"><input id="a-sec" type="number" min="5" max="120" placeholder="কত সেকেন্ড দেখতে হবে" required><input id="a-rew" type="number" min="0.01" step="0.01" placeholder="প্রতি ভিউ কত টাকা" required><button class="go">অ্যাড যোগ করুন</button><div id="ads" class="col"></div></form>
 <form class="card" id="jf"><b>📝 নতুন ছোট কাজ</b><input id="j-title" placeholder="কাজের নাম" maxlength="80" required><textarea id="j-desc" rows="3" maxlength="600" placeholder="কী করতে হবে, কী প্রমাণ দিতে হবে" required></textarea><input id="j-link" type="url" placeholder="কাজের লিংক (ঐচ্ছিক)"><input id="j-rew" type="number" min="0.01" step="0.01" placeholder="কত টাকা" required><button class="go">কাজ যোগ করুন</button><div id="jobs" class="col"></div></form>
 <div class="card"><b id="uc">ব্যবহারকারী</b><input id="find" placeholder="নাম খুঁজুন"><div id="users"></div></div>
@@ -75,9 +81,10 @@ const when=(c,q,draw,empty)=>stops.push(onSnapshot(q,s=>$(c).replaceChildren(...
 const button=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;return b};
 const item=(x,ref)=>{const r=el('div','row');r.append(el('span','',x.title+' · '+money(x.reward)+(x.active?'':' (বন্ধ)')),button(x.active?'বন্ধ':'চালু',()=>updateDoc(ref,{active:!x.active}).catch(fail)),button('মুছুন',()=>confirm('মুছবেন?')&&deleteDoc(ref).catch(fail)));return r};
 async function totals(uid){const get=async c=>(await getDocs(query(collection(db,c),where('uid','==',uid)))).docs.map(d=>d.data());
- const [v,s,w,g]=await Promise.all(['adviews','subs','withdraws','gsubs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
- return{earned:sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
+ const [v,s,w,g,p,cv]=await Promise.all(['adviews','subs','withdraws','gsubs','plays','convs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+ return{fake:sum(cv,'points')>sum(p,'points'),earned:sum(cv,'amount')+sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
 function earnAdmin(){
+ getDoc(doc(db,'config','earn')).then(d=>{const c=d.data()||{};$('e-rate').value=(c.rate||100)/100;$('e-points').value=c.points||10;$('e-plays').value=c.plays||3;[0,1,2].forEach(n=>$('u'+n).value=c.units?.[n]||'')}).catch(fail);
  when('ads',collection(db,'ads'),item,'কোনো অ্যাড নেই');
  when('jobs',collection(db,'jobs'),item,'কোনো কাজ নেই');
  when('subs',query(collection(db,'subs'),where('status','==','pending'),limit(50)),(x,ref)=>{const c=el('div','col'),r=el('div','row');c.append(el('b','',x.name+' · '+x.title+' · '+money(x.reward)),el('span','',x.proof));
@@ -85,10 +92,11 @@ function earnAdmin(){
   r.append(button('✅ অনুমোদন',()=>updateDoc(ref,{status:'approved'}).catch(fail)),button('❌ বাতিল',()=>updateDoc(ref,{status:'rejected'}).catch(fail)));c.append(r);return c},'এখন কিছু নেই');
  when('wds',query(collection(db,'withdraws'),where('status','==','pending'),limit(50)),(x,ref)=>{const c=el('div','col'),r=el('div','row'),note=el('span','','হিসাব দেখা হচ্ছে…');let ok=false;
   c.append(el('b','',x.name+' · '+money(x.amount)),el('code','',x.method+' '+x.number),note);
-  totals(x.uid).then(t=>{ok=x.amount<=t.earned-t.paid;note.textContent=(ok?'✅ ':'⚠️ ব্যালেন্সের চেয়ে বেশি! ')+'মোট আয় '+money(t.earned)+' · আগে দেওয়া '+money(t.paid)+' · অ্যাড ভিউ '+t.ads}).catch(fail);
+  totals(x.uid).then(t=>{ok=!t.fake&&x.amount<=t.earned-t.paid;note.textContent=(ok?'✅ ':t.fake?'⚠️ পয়েন্টের চেয়ে বেশি কনভার্ট করেছে! ':'⚠️ ব্যালেন্সের চেয়ে বেশি! ')+'মোট আয় '+money(t.earned)+' · আগে দেওয়া '+money(t.paid)+' · অ্যাড ভিউ '+t.ads}).catch(fail);
   r.append(button('টাকা পাঠিয়েছি',()=>{if(!ok)return alert('হিসাব মিলছে না, অনুমোদন করা যাবে না');if(confirm(x.number+' নম্বরে '+money(x.amount)+' পাঠিয়েছেন?'))updateDoc(ref,{status:'paid'}).catch(fail)}),button('বাতিল',()=>updateDoc(ref,{status:'rejected'}).catch(fail)));c.append(r);return c},'এখন কিছু নেই')}
 const shrink=async file=>{const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.drawImage(b,0,0,c.width,c.height);
  let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>250000&&q>.3){q-=.12;d=c.toDataURL('image/jpeg',q)}return d};
+$('ef').onsubmit=async e=>{e.preventDefault();try{await setDoc(doc(db,'config','earn'),{rate:Math.round(+$('e-rate').value*100),points:Math.round(+$('e-points').value),plays:Math.round(+$('e-plays').value),units:[0,1,2].map(n=>$('u'+n).value.trim())});alert('সেভ হয়েছে')}catch(x){fail(x)}};
 $('adf').onsubmit=async e=>{e.preventDefault();try{const f=$('a-img').files[0],img=f?await shrink(f):'',video=$('a-video').value.trim();
  if(!img&&!video)return alert('ছবি অথবা ভিডিও লিংক দিন');
  await addDoc(collection(db,'ads'),{title:$('a-title').value.trim(),img,video,link:$('a-link').value.trim(),seconds:Math.round(+$('a-sec').value),reward:Math.round(+$('a-rew').value*100),active:true,createdAt:serverTimestamp()});$('adf').reset()}catch(x){fail(x)}};

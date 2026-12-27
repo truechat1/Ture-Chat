@@ -73,6 +73,11 @@ form.bar{display:flex;gap:8px;padding:8px;background:var(--card)}
 .grid{display:grid;gap:5px;max-width:360px;width:100%;margin:auto!important}
 .grid button{aspect-ratio:1;padding:0;font-size:24px}
 .center{text-align:center}
+.wallet{margin:0 10px;border-radius:22px;padding:18px;background:var(--grad);color:#fff}.wallet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}.wallet b{display:block;font-size:26px}.wallet button{background:#fff;color:#111;font-weight:700;margin:0 6px 6px 0}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 10px}.games button{background:var(--card);padding:14px 4px;border-radius:18px;font-size:13px}.games span{display:block;font-size:34px}
+.board{display:grid;grid-template-columns:repeat(4,64px);gap:8px}.board button{height:64px;font-size:28px;background:#fff;color:#111}
+.arena{position:relative;width:100%;max-width:360px;height:360px;border:2px solid #333;border-radius:18px;overflow:hidden}.arena button{position:absolute;width:58px;height:58px;border-radius:50%;background:var(--grad);font-size:26px}
+.unit{width:calc(100% - 20px);margin:0 10px;height:260px;aspect-ratio:auto;background:#fff}
 .brand{background:none;color:var(--fg);text-shadow:-2px 0 #25e6e0,2px 0 #ff2d6f}
 .who{cursor:pointer}
 #videos{background:#000;color:#fff;position:relative}
@@ -435,43 +440,84 @@ $('end').onclick=()=>hangup(true);
 $('mute').onclick=()=>local?.getAudioTracks().forEach(t=>{t.enabled=!t.enabled;$('mute').textContent=t.enabled?'🎙️ মিউট':'🔇 আনমিউট'});
 
 /* micro jobs and sponsor ads (amounts are stored in poisha) */
-let ads=[],jobs=[],views=[],subs=[],wds=[],gsubs=[],etab='home',adStop=null;
+let gprof,plays=[],convs=[],ecfg={},ads=[],jobs=[],views=[],subs=[],wds=[],gsubs=[],etab='home',adStop=null;
 const money=p=>'৳'+(Number(p||0)/100).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const day=()=>Math.floor((Date.now()+216e5)/864e5);
 const WST={pending:'⏳ অপেক্ষমাণ',approved:'✅ অনুমোদিত',rejected:'❌ বাতিল',paid:'✅ টাকা পাঠানো হয়েছে'};
-function earnStart(){ads=[];jobs=[];views=[];subs=[];wds=[];gsubs=[];etab='home';closeAd();
+function earnStart(){ads=[];jobs=[];views=[];subs=[];wds=[];gsubs=[];etab='home';closeAd();gprof=undefined;plays=[];convs=[];ecfg={};
+ stops.push(onSnapshot(doc(db,'gig',me.uid),d=>{gprof=d.data()||null;earnHome(true)},()=>{gprof=null;earnHome(true)}));
+ stops.push(onSnapshot(doc(db,'config','earn'),d=>{ecfg=d.data()||{};earnHome()},()=>{}));
  const watch=(q,set)=>stops.push(onSnapshot(q,s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));earnHome()},()=>{}));
  watch(query(collection(db,'ads'),limit(50)),v=>ads=v);
  watch(query(collection(db,'jobs'),limit(50)),v=>jobs=v);
  watch(query(collection(db,'adviews'),where('uid','==',me.uid)),v=>views=v);
  watch(query(collection(db,'subs'),where('uid','==',me.uid)),v=>{subs=v;track('j',v,x=>x.status,x=>{if(x.status!=='pending')notify('মাইক্রো জব',x.title+' · '+WST[x.status],()=>show('earn'))})});
+ watch(query(collection(db,'plays'),where('uid','==',me.uid)),v=>plays=v);
+ watch(query(collection(db,'convs'),where('uid','==',me.uid)),v=>convs=v);
  watch(query(collection(db,'gsubs'),where('uid','==',me.uid)),v=>gsubs=v);
  watch(query(collection(db,'withdraws'),where('uid','==',me.uid)),v=>{wds=v.sort((a,b)=>(b.createdAt?.seconds||9e12)-(a.createdAt?.seconds||9e12));track('w',v,x=>x.status,x=>{if(x.status!=='pending')notify('টাকা তোলা',money(x.amount)+' · '+WST[x.status],()=>show('earn'))})})}
 const sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
-const earned=()=>sum(views,'reward')+sum([...subs,...gsubs].filter(x=>x.status==='approved'),'reward');
+const points=()=>sum(plays,'points')-sum(convs,'points');
+const earned=()=>sum(convs,'amount')+sum(views,'reward')+sum([...subs,...gsubs].filter(x=>x.status==='approved'),'reward');
 const balance=()=>earned()-sum(wds.filter(x=>x.status!=='rejected'),'amount');
 const seen=a=>views.some(v=>v.id===me.uid+'_'+a.id+'_'+day());
 function stat(label,value){const c=el('div','card');c.append(el('span','mut',label),el('b','',value));return c}
 function back(title){return[btn('← ফিরে যান',()=>{etab='home';earnHome(true)}),el('h3','center',title)]}
 function openMicro(){const s=el('div','sheet'),h=el('header'),f=el('iframe','full');s.style.zIndex=3;h.append(btn('←',()=>s.remove()),el('b','','মাইক্রো জব'));f.src='micro.html';f.title='মাইক্রো জব';s.append(h,f);$('main').append(s)}
 function earnHome(force){if(!me)return;const box=$('arena');
+ if(gprof===undefined)return box.replaceChildren(el('p','center mut','লোড হচ্ছে…'));
+ if(!gprof)return joinEarn(box);
  /* do not wipe a form while the user is typing in it */
- if(!force&&etab!=='home'&&etab!=='ads'&&box.querySelector('form'))return;
- if(etab==='ads')return adList(box);
- if(etab==='jobs')return jobList(box);
- if(etab==='cash')return cashOut(box);
- const mj=btn('💼 মাইক্রো জব: ফ্রিল্যান্সার ও বায়ার',openMicro,'go');
- const g=el('div','stats');g.append(stat('আমার ব্যালেন্স',money(balance())),stat('মোট আয়',money(earned())));
- const item=(icon,name,desc,tab)=>{const b=btn('',()=>{etab=tab;earnHome(true)},'card gcard');b.append(el('span','gi',icon),el('b','',name),el('span','mut',desc));return b};
- const left=ads.filter(a=>a.active&&!seen(a)).length,open=jobs.filter(j=>j.active&&!subs.some(s=>s.jobId===j.id&&s.status!=='rejected')).length;
- box.replaceChildren(el('h3','','💼 মাইক্রো জব'),g,mj,
-  item('📺','অ্যাড দেখে আয়',left?left.toLocaleString('bn-BD')+'টি অ্যাড বাকি আছে':'এখন কোনো অ্যাড বাকি নেই','ads'),
-  item('📝','ছোট কাজ',open?open.toLocaleString('bn-BD')+'টি কাজ খোলা আছে':'এখন কোনো কাজ নেই','jobs'),
-  item('💸','টাকা তুলুন','বিকাশ, নগদ বা রকেটে','cash'))}
+ if(!force&&['jobs','cash','convert'].includes(etab)&&box.querySelector('form'))return;
+ ({ads:adList,micro:microHome,jobs:jobList,cash:cashOut,convert:convert}[etab]||wallet)(box)}
+const go=tab=>{etab=tab;earnHome(true)};
+function joinEarn(box){const c=el('div','card col center'),av=el('div');av.style.alignSelf='center';av.append(avatar(me.displayName,myPhoto));
+ const b=btn(me.displayName+' হিসেবে চালিয়ে যান',async()=>{b.disabled=true;try{await setDoc(doc(db,'gig',me.uid),{name:me.displayName,phone:'',freelancer:true,buyer:false,at:serverTimestamp()})}catch(x){b.disabled=false;fail(x)}},'go');
+ c.append(el('h3','','💰 আয় অ্যাকাউন্ট খুলুন'),av,el('span','mut','আপনার ট্রু চ্যাট অ্যাকাউন্ট দিয়েই হবে, নতুন পাসওয়ার্ড লাগবে না।'),b);box.replaceChildren(c)}
+const item=(icon,name,desc,f)=>{const b=btn('',f,'card gcard');b.append(el('span','gi',icon),el('b','',name),el('span','mut',desc));return b};
+const num=n=>Number(n).toLocaleString('bn-BD');
+function walletCard(){const w=el('div','wallet'),two=el('div','two');
+ for(const[t,v]of[['⭐ পয়েন্ট',num(points())],['৳ টাকা',money(balance())]]){const d=el('div');d.append(el('span','',t),el('b','',v));two.append(d)}
+ w.append(el('span','','আমার ওয়ালেট'),two,btn('🔄 পয়েন্ট → টাকা',()=>go('convert')),btn('💸 টাকা তুলুন',()=>go('cash')));return w}
+function wallet(box){box.replaceChildren(walletCard(),
+ item('📺','অ্যাড ও গেম থেকে আয়','অ্যাড দেখুন, গেম খেলে পয়েন্ট জিতুন',()=>go('ads')),
+ item('💼','মাইক্রো জব','ছোট কাজ করে সরাসরি টাকা আয়',()=>go('micro')))}
+function microHome(box){const open=jobs.filter(j=>j.active&&!subs.some(s=>s.jobId===j.id&&s.status!=='rejected')).length;
+ box.replaceChildren(...back('💼 মাইক্রো জব'),stat('আমার টাকা',money(balance())),
+ item('🧑‍💻','ফ্রিল্যান্সার ও বায়ার','কাজ করুন অথবা কাজ দিন',openMicro),
+ item('📝','ট্রু চ্যাটের টাস্ক',open?num(open)+'টি কাজ খোলা আছে':'এখন কোনো কাজ নেই',()=>go('jobs')))}
+function convert(box){const rate=ecfg.rate||0,f=el('form','card col'),n=el('input'),out=el('b','price',money(0)),ok=el('button','go','টাকায় বদলান');
+ n.type='number';n.min=100;n.step=100;n.required=true;n.placeholder='কত পয়েন্ট (১০০-এর গুণিতক)';
+ n.oninput=()=>out.textContent=money(Math.floor(+n.value/100)*rate);
+ f.append(el('b','','⭐ আপনার পয়েন্ট: '+num(points())),el('span','mut',rate?'১০০ পয়েন্ট = '+money(rate):'রেট এখনো ঠিক করা হয়নি'),n,out,ok);ok.disabled=!rate;
+ f.onsubmit=async e=>{e.preventDefault();const p=+n.value;if(p>points()||p%100||p<100)return alert('পয়েন্ট ঠিক নেই');ok.disabled=true;
+  try{await addDoc(collection(db,'convs'),{uid:me.uid,points:p,amount:p/100*rate,at:serverTimestamp()});go('home')}catch(x){ok.disabled=false;fail(x)}};
+ box.replaceChildren(...back('🔄 পয়েন্ট থেকে টাকা'),f)}
+/* games */
+const GAMES=[['tap','🎯','বল ট্যাপ'],['memory','🧠','জোড়া মেলাও'],['math','➕','দ্রুত অঙ্ক']];
+const used=g=>plays.filter(p=>p.game===g&&p.id.split('_').at(-2)===String(day())).length;
+async function win(g){const n=used(g);if(!ecfg.points||n>=ecfg.plays)return 'আজকের পয়েন্টের সীমা শেষ, মজার জন্য খেলুন।';
+ try{await setDoc(doc(db,'plays',me.uid+'_'+g+'_'+day()+'_'+n),{uid:me.uid,game:g,n,points:ecfg.points,at:serverTimestamp()});return '⭐ '+num(ecfg.points)+' পয়েন্ট পেলেন!'}catch(x){return 'পয়েন্ট যোগ হয়নি: '+(x.code||x.message)}}
+function play(id){closeAd();const box=$('adbox');box.hidden=false;const info=el('b'),area=el('div');let t,over=false;
+ box.append(el('h3','',GAMES.find(g=>g[0]===id)[2]),info,area,btn('বন্ধ করুন',()=>{closeAd();earnHome(true)}));adStop=()=>{over=true;clearInterval(t)};
+ const end=async ok=>{if(over)return;over=true;clearInterval(t);area.replaceChildren();info.textContent=ok?'জিতেছেন! অপেক্ষা করুন…':'হেরে গেছেন, আবার চেষ্টা করুন।';if(ok)info.textContent=await win(id);area.append(btn('আবার খেলুন',()=>play(id),'go'))};
+ const clock=(s,line,done)=>{const show=()=>info.textContent=line()+' · ⏱ '+num(s);show();t=setInterval(()=>{s--;show();if(s<=0)done()},1000);return show};
+ if(id==='tap'){area.className='arena';let score=0;const ball=btn('🎯',null);const move=()=>{ball.style.left=Math.random()*80+'%';ball.style.top=Math.random()*80+'%'};
+  const show=clock(20,()=>'স্কোর '+num(score)+'/১৫',()=>end(false));ball.onclick=()=>{score++;move();show();if(score>=15)end(true)};move();area.append(ball)}
+ if(id==='memory'){area.className='board';let open=[],found=0,wait=false;clock(60,()=>'সব জোড়া মেলান',()=>end(false));
+  [...'🍎🍌🍇🍉🥝🍒🍎🍌🍇🍉🥝🍒'].sort(()=>Math.random()-.5).forEach(face=>{const c=btn('❓',()=>{if(wait||c.textContent!=='❓')return;c.textContent=face;open.push(c);if(open.length<2)return;
+   const[x,y]=open;open=[];if(x.textContent===y.textContent){if(++found===6)end(true)}else{wait=true;setTimeout(()=>{x.textContent=y.textContent='❓';wait=false},600)}});area.append(c)})}
+ if(id==='math'){area.className='col center';let score=0;const q=el('h1'),row=el('div','row');area.append(q,row);
+  const show=clock(40,()=>'সঠিক '+num(score)+'/১০',()=>end(false));
+  const next=()=>{const a=2+Math.random()*30|0,b=2+Math.random()*30|0;q.textContent=num(a)+' + '+num(b)+' = ?';
+   row.replaceChildren(...[a+b,a+b+1+(Math.random()*3|0),a+b-1-(Math.random()*3|0)].sort(()=>Math.random()-.5).map(v=>btn(num(v),()=>{if(v===a+b){score++;show();if(score>=10)return end(true)}else score=Math.max(0,score-1);next()},'go')))};next()}}
 function adList(box){const list=ads.filter(a=>a.active);
- box.replaceChildren(...back('📺 অ্যাড দেখে আয়'),el('p','center mut','প্রতিটি অ্যাড দিনে একবার দেখে আয় করা যায়।'),
+ const games=el('div','games');games.append(...GAMES.map(([id,icon,name])=>{const b=btn('',()=>play(id));b.append(el('span','',icon),el('b','',name),el('div','mut',ecfg.points?'বাকি '+num(Math.max(0,ecfg.plays-used(id))):''));return b}));
+ const key=JSON.stringify(ecfg.units||[]);let units=box.dataset.units===key?[...box.querySelectorAll('.unit')]:[];box.dataset.units=key;
+ if(!units.length)units=(ecfg.units||[]).filter(Boolean).map(code=>{const f=el('iframe','unit');f.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox';f.srcdoc=code;f.title='বিজ্ঞাপন';return f});
+ box.replaceChildren(...back('📺 অ্যাড ও গেম'),walletCard(),el('h3','','🎮 গেম খেলে পয়েন্ট'),games,el('h3','','📺 অ্যাড দেখে টাকা'),el('p','center mut','প্রতিটি অ্যাড দিনে একবার দেখে আয় করা যায়।'),
   ...(list.length?list.map(a=>{const r=el('div','card row'),g=el('div','grow');g.append(el('b','',a.title),el('div','mut',money(a.reward)+' · '+a.seconds+' সেকেন্ড'));
-   r.append(g,seen(a)?el('span','mut','✅ আজ দেখা হয়েছে'):btn('▶ দেখুন',()=>playAd(a),'go'));return r}):[el('p','center mut','এখনো কোনো অ্যাড নেই। পরে আবার দেখুন।')]))}
+   r.append(g,seen(a)?el('span','mut','✅ আজ দেখা হয়েছে'):btn('▶ দেখুন',()=>playAd(a),'go'));return r}):[el('p','center mut','এখনো কোনো অ্যাড নেই। পরে আবার দেখুন।')]),...units)}
 function closeAd(){adStop?.();adStop=null;$('adbox').hidden=true;$('adbox').replaceChildren()}
 function playAd(a){closeAd();const box=$('adbox');box.hidden=false;let left=a.seconds,ready=true,vid;
  const info=el('b','',''),claim=btn('অপেক্ষা করুন…',null,'go');claim.disabled=true;

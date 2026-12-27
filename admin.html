@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:system-ui,'Noto Sans Bengali',sans-serif}
 main{max-width:520px;margin:auto;padding:14px}
-.card{background:#17171f;border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+.col{display:flex;flex-direction:column;gap:8px}.row{flex-wrap:wrap}.shot{max-width:100%;border-radius:10px}.card{background:#17171f;border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
 input,textarea,button{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}
 button{cursor:pointer}.go{background:linear-gradient(120deg,#ff2d6f,#a23bff);font-weight:700}
 label.sw{display:flex;justify-content:space-between;align-items:center}label.sw input{width:22px;height:22px}
@@ -20,18 +20,23 @@ label.sw{display:flex;justify-content:space-between;align-items:center}label.sw 
 <body><main>
 <h2>⚙️ কন্ট্রোল প্যানেল</h2>
 <form class="card" id="lf"><input id="em" type="email" placeholder="ইমেইল" autocomplete="email" required><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required><button class="go">লগইন</button><button type="button" id="gl">Google দিয়ে লগইন</button></form>
-<div class="card" id="no" hidden><b>আপনি এখনো অ্যাডমিন নন</b><span>Firestore-এ <b>admins</b> নামে collection বানিয়ে নিচের আইডি দিয়ে একটি document যোগ করুন, তারপর পেজ রিফ্রেশ করুন:</span><code id="uid"></code><button id="o1">লগআউট</button></div>
+<div class="card" id="no" hidden><b>এই একাউন্ট এডমিন নয়</b><span>এডমিন ইমেইল দিয়ে <b>Google</b> লগইন করুন। নতুন Firestore Rules Publish করা আছে কিনাও দেখুন।</span><code id="uid"></code><button id="o1">লগআউট</button></div>
 <div id="panel" hidden>
 <form class="card" id="sf"><b>অ্যাপ সেটিং</b>
 <textarea id="notice" rows="2" maxlength="300" placeholder="সবার জন্য ঘোষণা (ফাঁকা রাখলে দেখাবে না)"></textarea>
 <label class="sw">পোস্ট করা চালু<input type="checkbox" id="posting"></label>
 <label class="sw">ভিডিও ট্যাব চালু<input type="checkbox" id="videos"></label>
 <label class="sw">মার্কেটপ্লেস চালু<input type="checkbox" id="market"></label>
-<label class="sw">গেম ট্যাব চালু<input type="checkbox" id="games"></label>
+<label class="sw">আয় (মাইক্রো জব) ট্যাব চালু<input type="checkbox" id="earn"></label>
 <label class="sw">মেইনটেন্যান্স মোড (অ্যাপ বন্ধ দেখাবে)<input type="checkbox" id="maintenance"></label>
+<label class="sw">সর্বনিম্ন উত্তোলন (৳)<input type="number" id="minw" min="1" style="width:110px"></label>
 <b>ভিডিও আপলোড (Cloudinary)</b>
 <input id="cloud" placeholder="Cloud name"><input id="preset" placeholder="Unsigned preset-এর নাম">
 <button class="go">সেভ করুন</button><span id="st" role="status"></span></form>
+<div class="card"><b>💸 টাকা তোলার অনুরোধ</b><div id="wds" class="col"></div></div>
+<div class="card"><b>📝 জমা পড়া কাজ (যাচাই করুন)</b><div id="subs" class="col"></div></div>
+<form class="card" id="adf"><b>📺 নতুন অ্যাড</b><input id="a-title" placeholder="অ্যাডের নাম" maxlength="80" required><span>ছবি</span><input type="file" id="a-img" accept="image/*"><input id="a-video" type="url" placeholder="অথবা ভিডিওর সরাসরি লিংক (.mp4)"><input id="a-link" type="url" placeholder="স্পনসরের ওয়েবসাইট (ঐচ্ছিক)"><input id="a-sec" type="number" min="5" max="120" placeholder="কত সেকেন্ড দেখতে হবে" required><input id="a-rew" type="number" min="0.01" step="0.01" placeholder="প্রতি ভিউ কত টাকা" required><button class="go">অ্যাড যোগ করুন</button><div id="ads" class="col"></div></form>
+<form class="card" id="jf"><b>📝 নতুন ছোট কাজ</b><input id="j-title" placeholder="কাজের নাম" maxlength="80" required><textarea id="j-desc" rows="3" maxlength="600" placeholder="কী করতে হবে, কী প্রমাণ দিতে হবে" required></textarea><input id="j-link" type="url" placeholder="কাজের লিংক (ঐচ্ছিক)"><input id="j-rew" type="number" min="0.01" step="0.01" placeholder="কত টাকা" required><button class="go">কাজ যোগ করুন</button><div id="jobs" class="col"></div></form>
 <div class="card"><b id="uc">ব্যবহারকারী</b><input id="find" placeholder="নাম খুঁজুন"><div id="users"></div></div>
 <div class="card"><b>সাম্প্রতিক পাবলিক পোস্ট</b><div id="posts"></div></div>
 <div class="card"><b>মার্কেটের প্রোডাক্ট</b><div id="goods"></div></div>
@@ -40,7 +45,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center}label.sw 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,getDoc,deleteDoc,onSnapshot,query,orderBy,limit,limitToLast,where,serverTimestamp,getCountFromServer} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,getDoc,deleteDoc,onSnapshot,query,orderBy,limit,limitToLast,where,serverTimestamp,getCountFromServer,getDocs} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAcHw-g0tr_K_nFwoJ505kvkO2aPaPsZ0c",authDomain:"true-chat-6c196.firebaseapp.com",projectId:"true-chat-6c196",storageBucket:"true-chat-6c196.firebasestorage.app",messagingSenderId:"262363283328",appId:"1:262363283328:web:15c632e3af9b111a35cb65"});
 const auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i);
@@ -52,25 +57,49 @@ $('gl').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(fail);
 $('o1').onclick=$('o2').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{stops.forEach(f=>f());stops=[];$('lf').hidden=!!u;$('no').hidden=$('panel').hidden=true;if(!u)return;
  $('uid').textContent=u.uid;
- const admin=await getDoc(doc(db,'admins',u.uid)).then(d=>d.exists()).catch(()=>false);
+ const admin=await getDoc(doc(db,'adminprobe','x')).then(()=>true).catch(()=>false);
  if(!admin){$('no').hidden=false;return}
  $('panel').hidden=false;
  const c=(await getDoc(doc(db,'config','app'))).data()||{};
  ['notice','cloud','preset'].forEach(k=>$(k).value=c[k]||'');
- ['posting','videos','games','market'].forEach(k=>$(k).checked=c[k]!==false);$('maintenance').checked=!!c.maintenance;
+ ['posting','videos','earn','market'].forEach(k=>$(k).checked=c[k]!==false);$('maintenance').checked=!!c.maintenance;$('minw').value=(c.minWithdraw||10000)/100;earnAdmin();
  stops.push(onSnapshot(query(collection(db,'users'),limit(500)),s=>{people=s.docs.map(d=>({id:d.id,...d.data()}));list()},fail));
  stops.push(onSnapshot(query(collection(db,'products'),orderBy('createdAt','desc'),limit(50)),s=>$('goods').replaceChildren(...s.docs.map(d=>{const p=d.data(),r=el('div','row'),b=el('button','','মুছুন');r.append(el('span','',p.title+' · ৳'+p.price+' · '+p.name),b);b.onclick=()=>confirm('প্রোডাক্টটি মুছবেন?')&&deleteDoc(d.ref).catch(fail);return r})),fail));
  stops.push(onSnapshot(collection(db,'blocked'),s=>{blocked=new Set(s.docs.map(d=>d.id));list()},fail));
  stops.push(onSnapshot(query(collection(db,'posts'),orderBy('createdAt','desc'),limit(30)),s=>{
   $('posts').replaceChildren(...s.docs.map(d=>{const p=d.data(),r=el('div','row'),b=el('button','','মুছুন');
    r.append(el('span','',p.name+': '+(p.text||(p.img?'[ছবি]':'[ভিডিও]'))),b);b.onclick=()=>confirm('পোস্টটি মুছবেন?')&&deleteDoc(d.ref).catch(fail);return r}))},fail))});
+const money=p=>'৳'+(p/100).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const when=(c,q,draw,empty)=>stops.push(onSnapshot(q,s=>$(c).replaceChildren(...(s.docs.length?s.docs.map(d=>draw(d.data(),d.ref)):[el('span','',empty)])),fail));
+const button=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;return b};
+const item=(x,ref)=>{const r=el('div','row');r.append(el('span','',x.title+' · '+money(x.reward)+(x.active?'':' (বন্ধ)')),button(x.active?'বন্ধ':'চালু',()=>updateDoc(ref,{active:!x.active}).catch(fail)),button('মুছুন',()=>confirm('মুছবেন?')&&deleteDoc(ref).catch(fail)));return r};
+async function totals(uid){const get=async c=>(await getDocs(query(collection(db,c),where('uid','==',uid)))).docs.map(d=>d.data());
+ const [v,s,w]=await Promise.all(['adviews','subs','withdraws'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+ return{earned:sum(v,'reward')+sum(s.filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
+function earnAdmin(){
+ when('ads',collection(db,'ads'),item,'কোনো অ্যাড নেই');
+ when('jobs',collection(db,'jobs'),item,'কোনো কাজ নেই');
+ when('subs',query(collection(db,'subs'),where('status','==','pending'),limit(50)),(x,ref)=>{const c=el('div','col'),r=el('div','row');c.append(el('b','',x.name+' · '+x.title+' · '+money(x.reward)),el('span','',x.proof));
+  if(x.img?.startsWith('data:image/')){const i=el('img','shot');i.src=x.img;c.append(i)}
+  r.append(button('✅ অনুমোদন',()=>updateDoc(ref,{status:'approved'}).catch(fail)),button('❌ বাতিল',()=>updateDoc(ref,{status:'rejected'}).catch(fail)));c.append(r);return c},'এখন কিছু নেই');
+ when('wds',query(collection(db,'withdraws'),where('status','==','pending'),limit(50)),(x,ref)=>{const c=el('div','col'),r=el('div','row'),note=el('span','','হিসাব দেখা হচ্ছে…');let ok=false;
+  c.append(el('b','',x.name+' · '+money(x.amount)),el('code','',x.method+' '+x.number),note);
+  totals(x.uid).then(t=>{ok=x.amount<=t.earned-t.paid;note.textContent=(ok?'✅ ':'⚠️ ব্যালেন্সের চেয়ে বেশি! ')+'মোট আয় '+money(t.earned)+' · আগে দেওয়া '+money(t.paid)+' · অ্যাড ভিউ '+t.ads}).catch(fail);
+  r.append(button('টাকা পাঠিয়েছি',()=>{if(!ok)return alert('হিসাব মিলছে না, অনুমোদন করা যাবে না');if(confirm(x.number+' নম্বরে '+money(x.amount)+' পাঠিয়েছেন?'))updateDoc(ref,{status:'paid'}).catch(fail)}),button('বাতিল',()=>updateDoc(ref,{status:'rejected'}).catch(fail)));c.append(r);return c},'এখন কিছু নেই')}
+const shrink=async file=>{const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.drawImage(b,0,0,c.width,c.height);
+ let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>250000&&q>.3){q-=.12;d=c.toDataURL('image/jpeg',q)}return d};
+$('adf').onsubmit=async e=>{e.preventDefault();try{const f=$('a-img').files[0],img=f?await shrink(f):'',video=$('a-video').value.trim();
+ if(!img&&!video)return alert('ছবি অথবা ভিডিও লিংক দিন');
+ await addDoc(collection(db,'ads'),{title:$('a-title').value.trim(),img,video,link:$('a-link').value.trim(),seconds:Math.round(+$('a-sec').value),reward:Math.round(+$('a-rew').value*100),active:true,createdAt:serverTimestamp()});$('adf').reset()}catch(x){fail(x)}};
+$('jf').onsubmit=async e=>{e.preventDefault();try{await addDoc(collection(db,'jobs'),{title:$('j-title').value.trim(),desc:$('j-desc').value.trim(),link:$('j-link').value.trim(),reward:Math.round(+$('j-rew').value*100),active:true,createdAt:serverTimestamp()});$('jf').reset()}catch(x){fail(x)}};
+if(window.self!==window.top){$('o2').hidden=true;document.querySelector('h2').hidden=true}
 function list(){const q=$('find').value.trim().toLowerCase();$('uc').textContent='ব্যবহারকারী: '+people.length+' জন';
  $('users').replaceChildren(...people.filter(p=>(p.name||'').toLowerCase().includes(q)).map(p=>{const off=blocked.has(p.id),r=el('div','row'),b=el('button','',off?'আনব্লক':'ব্লক');
   r.append(el('span','',(off?'🚫 ':'')+p.name),b);b.onclick=()=>{if(p.id===auth.currentUser.uid)return alert('নিজেকে ব্লক করা যাবে না');
    if(confirm(p.name+(off?'-কে আনব্লক':'-কে ব্লক')+' করবেন?'))(off?deleteDoc(doc(db,'blocked',p.id)):setDoc(doc(db,'blocked',p.id),{at:serverTimestamp()})).catch(fail)};return r}))}
 $('find').oninput=list;
-$('sf').onsubmit=async e=>{e.preventDefault();const d={notice:$('notice').value.trim(),cloud:$('cloud').value.trim(),preset:$('preset').value.trim(),maintenance:$('maintenance').checked};
- ['posting','videos','games','market'].forEach(k=>d[k]=$(k).checked);
+$('sf').onsubmit=async e=>{e.preventDefault();const d={notice:$('notice').value.trim(),cloud:$('cloud').value.trim(),preset:$('preset').value.trim(),maintenance:$('maintenance').checked,minWithdraw:Math.round((+$('minw').value||100)*100)};
+ ['posting','videos','earn','market'].forEach(k=>d[k]=$(k).checked);
  try{await setDoc(doc(db,'config','app'),d);$('st').textContent='✅ সেভ হয়েছে'}catch(x){fail(x)}};
 </script>
 </body>

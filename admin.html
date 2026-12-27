@@ -22,6 +22,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center}label.sw 
 <form class="card" id="lf"><input id="em" type="email" placeholder="ইমেইল" autocomplete="email" required><input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required><button class="go">লগইন</button><button type="button" id="gl">Google দিয়ে লগইন</button></form>
 <div class="card" id="no" hidden><b>এই একাউন্ট এডমিন নয়</b><span>এডমিন ইমেইল দিয়ে <b>Google</b> লগইন করুন। নতুন Firestore Rules Publish করা আছে কিনাও দেখুন।</span><code id="uid"></code><button id="o1">লগআউট</button></div>
 <div id="panel" hidden>
+<a class="card" href="micro-admin.html" style="color:#fff;text-decoration:none"><b>💼 মাইক্রো জব কন্ট্রোল →</b></a>
 <form class="card" id="sf"><b>অ্যাপ সেটিং</b>
 <textarea id="notice" rows="2" maxlength="300" placeholder="সবার জন্য ঘোষণা (ফাঁকা রাখলে দেখাবে না)"></textarea>
 <label class="sw">পোস্ট করা চালু<input type="checkbox" id="posting"></label>
@@ -74,8 +75,8 @@ const when=(c,q,draw,empty)=>stops.push(onSnapshot(q,s=>$(c).replaceChildren(...
 const button=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;return b};
 const item=(x,ref)=>{const r=el('div','row');r.append(el('span','',x.title+' · '+money(x.reward)+(x.active?'':' (বন্ধ)')),button(x.active?'বন্ধ':'চালু',()=>updateDoc(ref,{active:!x.active}).catch(fail)),button('মুছুন',()=>confirm('মুছবেন?')&&deleteDoc(ref).catch(fail)));return r};
 async function totals(uid){const get=async c=>(await getDocs(query(collection(db,c),where('uid','==',uid)))).docs.map(d=>d.data());
- const [v,s,w]=await Promise.all(['adviews','subs','withdraws'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
- return{earned:sum(v,'reward')+sum(s.filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
+ const [v,s,w,g]=await Promise.all(['adviews','subs','withdraws','gsubs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+ return{earned:sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
 function earnAdmin(){
  when('ads',collection(db,'ads'),item,'কোনো অ্যাড নেই');
  when('jobs',collection(db,'jobs'),item,'কোনো কাজ নেই');

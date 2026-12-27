@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ট্রু চ্যাট মাইক্রো জব</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:system-ui,'Noto Sans Bengali',sans-serif}
+main{max-width:520px;margin:auto;padding:14px}
+.col{display:flex;flex-direction:column;gap:8px}.row{flex-wrap:wrap}.shot{max-width:100%;border-radius:10px}.card{background:#17171f;border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+input,textarea,button{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}
+button{cursor:pointer}.go{background:linear-gradient(120deg,#ff2d6f,#a23bff);font-weight:700}
+label.sw{display:flex;justify-content:space-between;align-items:center}label.sw input{width:22px;height:22px}
+.row{display:flex;gap:8px;align-items:center}.row span{flex:1;overflow-wrap:anywhere}
+[hidden]{display:none!important}code{user-select:all;background:#000;padding:8px;border-radius:8px;overflow-wrap:anywhere}
+select{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}.mut{color:#a2a2ad;font-size:13px}.big{font-size:24px;color:#25e6e0}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats .card{margin:0}nav{display:flex;gap:6px;flex-wrap:wrap}nav .on{background:#ee1d62}
+</style>
+</head>
+<body><main>
+<h2>💼 মাইক্রো জব</h2><div id="box">লোড হচ্ছে…</div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,onSnapshot,query,where,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAcHw-g0tr_K_nFwoJ505kvkO2aPaPsZ0c",authDomain:"true-chat-6c196.firebaseapp.com",projectId:"true-chat-6c196",storageBucket:"true-chat-6c196.firebasestorage.app",messagingSenderId:"262363283328",appId:"1:262363283328:web:15c632e3af9b111a35cb65"});
+const auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(t,f,c)=>{const b=el('button',c,t);b.type='button';b.onclick=f;return b};
+const fail=e=>alert('সমস্যা হয়েছে: '+(e.code||e.message));
+const money=p=>'৳'+(p/100).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const cost=(j,n)=>Math.round(j.reward*n*(100+j.fee)/100);
+const spent=j=>j.status==='rejected'?0:cost(j,j.closed?j.approved:j.slots);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const card=(...c)=>{const d=el('div','card');d.append(...c);return d};
+const shot=src=>{const i=el('img','shot');i.src=src;return i};
+const ST={pending:'⏳ অপেক্ষায়',active:'✅ চালু',approved:'✅ অনুমোদিত',rejected:'❌ বাতিল'};
+
+let me,prof,tab='work',jobs=[],mine=[],got=[],deps=[],done=[],set={fee:10,pay:''},stops=[];
+const watch=(q,f)=>stops.push(onSnapshot(q,s=>{f(s.docs.map(d=>({...d.data(),id:d.id})));draw()},fail));
+const own=(c,k)=>query(collection(db,c),where(k,'==',me.uid));
+onAuthStateChanged(auth,u=>{stops.forEach(f=>f());stops=[];me=u;prof=undefined;if(!u){$('box').replaceChildren(el('p','','আগে ট্রু চ্যাটে লগইন করুন।'));return}
+ stops.push(onSnapshot(doc(db,'gig',u.uid),d=>{prof=d.data()||null;draw(true)},fail));
+ stops.push(onSnapshot(doc(db,'config','gig'),d=>{set={fee:10,pay:'',...d.data()};draw()},fail));
+ watch(query(collection(db,'gjobs'),where('status','==','active')),v=>jobs=v);
+ watch(own('gjobs','uid'),v=>mine=v);watch(own('gsubs','uid'),v=>done=v);watch(own('gsubs','buyer'),v=>got=v);watch(own('deposits','uid'),v=>deps=v)});
+const wallet=()=>sum(deps.filter(d=>d.status==='approved'),d=>d.amount)-sum(mine,spent);
+function register(){const f=el('form','card'),p=prof||{};
+ f.innerHTML='<b>মাইক্রো জব রেজিস্ট্রেশন</b><input name="phone" type="tel" placeholder="মোবাইল নম্বর" pattern="01[0-9]{9}" required><label class="sw">👷 ফ্রিল্যান্সার (কাজ করে আয়)<input type="checkbox" name="fl"></label><label class="sw">🛒 বায়ার (কাজ দেবেন)<input type="checkbox" name="by"></label><button class="go">সেভ করুন</button>';
+ f.phone.value=p.phone||'';f.fl.checked=!!p.freelancer;f.by.checked=!!p.buyer;
+ f.onsubmit=e=>{e.preventDefault();if(!f.fl.checked&&!f.by.checked)return alert('অন্তত একটি একাউন্ট বেছে নিন');
+  tab=f.fl.checked?'work':'buy';setDoc(doc(db,'gig',me.uid),{name:me.displayName||'ব্যবহারকারী',phone:f.phone.value,freelancer:f.fl.checked,buyer:f.by.checked,at:p.at||serverTimestamp()}).catch(fail)};return f}
+const shrink=async file=>{const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>250000&&q>.3){q-=.12;d=c.toDataURL('image/jpeg',q)}return d};
+function work(box){box.append(card(el('span','','মাইক্রো জব থেকে মোট আয়'),el('b','big',money(sum(done.filter(s=>s.status==='approved'),s=>s.reward))),el('span','mut','টাকা তুলতে ট্রু চ্যাটের "আয়" অংশের উত্তোলন ব্যবহার করুন।')));
+ const open=jobs.filter(j=>!j.closed&&j.approved<j.slots&&j.uid!==me.uid&&!done.some(s=>s.job===j.id));
+ if(!open.length)box.append(el('p','','এখন নতুন কোনো কাজ নেই।'));
+ open.forEach(j=>{const f=el('form','col');f.hidden=true;
+  f.innerHTML='<textarea name="proof" rows="3" maxlength="500" placeholder="কাজের প্রমাণ লিখুন" required></textarea><span class="mut">স্ক্রিনশট (থাকলে)</span><input type="file" name="img" accept="image/*"><button class="go">জমা দিন</button>';
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{const x=f.img.files[0];await setDoc(doc(db,'gsubs',j.id+'_'+me.uid),{job:j.id,uid:me.uid,buyer:j.uid,name:me.displayName||'ব্যবহারকারী',title:j.title,reward:j.reward,proof:f.proof.value.trim(),img:x?await shrink(x):'',status:'pending',createdAt:serverTimestamp()})}catch(x){fail(x);b.disabled=false}};
+  const c=card(el('b','',j.title),el('span','big',money(j.reward)),el('span','mut',j.cat+' · জায়গা বাকি '+(j.slots-j.approved)),el('span','',j.desc));
+  if(j.link){const a=el('a','','🔗 কাজের লিংক');a.href=j.link;a.target='_blank';a.rel='noopener';a.style.color='#25e6e0';c.append(a)}
+  c.append(btn('কাজটি করেছি',()=>f.hidden=!f.hidden,'go'),f);box.append(c)});
+ if(done.length)box.append(card(el('b','','আমার জমা দেওয়া কাজ'),...done.map(s=>el('span','',s.title+' · '+money(s.reward)+' · '+ST[s.status]))))}
+function approve(s){const j=mine.find(x=>x.id===s.job);if(!j||j.closed||j.approved>=j.slots)return alert('এই কাজের জায়গা শেষ বা কাজটি বন্ধ');
+ const b=writeBatch(db);b.update(doc(db,'gjobs',j.id),{approved:j.approved+1,lastSub:s.id});b.update(doc(db,'gsubs',s.id),{status:'approved'});b.commit().catch(fail)}
+let depForm,jobForm;
+function buy(box){box.append(card(el('span','','বায়ার ব্যালেন্স'),el('b','big',money(wallet()))));
+ if(!depForm){depForm=el('form','card');depForm.innerHTML='<b>➕ টাকা ডিপোজিট</b><span></span><select name="method"><option>bKash</option><option>Nagad</option><option>Rocket</option></select><input name="amount" type="number" min="10" placeholder="কত টাকা পাঠিয়েছেন" required><input name="trx" placeholder="Transaction ID" maxlength="30" required><button class="go">জমা দিন</button>';
+  depForm.onsubmit=e=>{e.preventDefault();const f=depForm;addDoc(collection(db,'deposits'),{uid:me.uid,name:me.displayName||'ব্যবহারকারী',method:f.method.value,trx:f.trx.value.trim(),amount:Math.round(+f.amount.value*100),status:'pending',createdAt:serverTimestamp()}).then(()=>{f.reset();alert('জমা হয়েছে, যাচাইয়ের পর ব্যালেন্সে যোগ হবে')}).catch(fail)}}
+ depForm.querySelector('span').textContent=set.pay?'এই নম্বরে Send Money করুন: '+set.pay:'ডিপোজিট নম্বর এখনো দেওয়া হয়নি';
+ if(!jobForm){jobForm=el('form','card');jobForm.innerHTML='<b>📝 নতুন কাজ পোস্ট</b><input name="t" maxlength="80" placeholder="কাজের নাম" required><select name="cat"><option>সোশ্যাল মিডিয়া</option><option>অ্যাপ ইনস্টল</option><option>ওয়েবসাইট ভিজিট</option><option>সাইন আপ</option><option>অন্যান্য</option></select><textarea name="d" rows="3" maxlength="600" placeholder="কী করতে হবে, কী প্রমাণ দিতে হবে" required></textarea><input name="link" type="url" placeholder="কাজের লিংক (ঐচ্ছিক)"><input name="reward" type="number" min="1" step="0.5" placeholder="প্রতি কর্মী কত টাকা" required><input name="slots" type="number" min="1" max="1000" step="1" placeholder="কতজন কর্মী" required><span class="mut"></span><button class="go">পোস্ট করুন</button>';
+  const calc=()=>({reward:Math.round(+jobForm.reward.value*100),slots:Math.round(+jobForm.slots.value),fee:set.fee});
+  jobForm.oninput=()=>{const j=calc();jobForm.querySelector('span').textContent='মোট খরচ: '+money(cost(j,j.slots)||0)+' (ফি '+set.fee+'% সহ)'};
+  jobForm.onsubmit=e=>{e.preventDefault();const f=jobForm,j=calc();if(cost(j,j.slots)>wallet())return alert('ব্যালেন্স কম, আগে ডিপোজিট করুন');
+   addDoc(collection(db,'gjobs'),{...j,uid:me.uid,name:me.displayName||'ব্যবহারকারী',title:f.t.value.trim(),cat:f.cat.value,desc:f.d.value.trim(),link:f.link.value.trim(),approved:0,closed:false,lastSub:'',status:'pending',createdAt:serverTimestamp()}).then(()=>{f.reset();alert('পোস্ট হয়েছে, এডমিন অনুমোদন দিলে চালু হবে')}).catch(fail)}}
+ box.append(depForm,jobForm);
+ const wait=got.filter(s=>s.status==='pending');
+ box.append(el('b','','যাচাইয়ের অপেক্ষায় ('+wait.length+')'));
+ wait.forEach(s=>{const c=card(el('b','',s.name+' · '+s.title),el('span','',s.proof));if(s.img.startsWith('data:image/'))c.append(shot(s.img));
+  const r=el('div','row');r.append(btn('✅ অনুমোদন',()=>approve(s),'go'),btn('❌ বাতিল',()=>updateDoc(doc(db,'gsubs',s.id),{status:'rejected'}).catch(fail)));c.append(r);box.append(c)});
+ if(mine.length)box.append(card(el('b','','আমার পোস্ট করা কাজ'),...mine.map(j=>el('span','',j.title+' · '+j.approved+'/'+j.slots+' · '+(j.closed?'🔒 বন্ধ':ST[j.status])))));
+ if(deps.length)box.append(card(el('b','','আমার ডিপোজিট'),...deps.map(d=>el('span','',money(d.amount)+' · '+d.method+' · '+ST[d.status]))))}
+function draw(force){if(prof===undefined)return;const box=$('box');
+ if(!force&&box.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))return;
+ if(!force&&[...box.querySelectorAll('form.col')].some(f=>!f.hidden))return;
+ box.replaceChildren();if(!prof){box.append(register());return}
+ const n=el('nav');for(const[k,t,ok]of[['work','👷 কাজ করুন',prof.freelancer],['buy','🛒 বায়ার',prof.buyer],['me','👤 একাউন্ট',true]])if(ok)n.append(btn(t,()=>{tab=k;draw(true)},tab===k?'on':''));
+ box.append(n);if(tab==='work'&&!prof.freelancer)tab='buy';if(tab==='buy'&&!prof.buyer)tab='work';
+ tab==='work'?work(box):tab==='buy'?buy(box):box.append(register())}
+
+</script>
+</body>
+</html>

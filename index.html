@@ -435,33 +435,36 @@ $('end').onclick=()=>hangup(true);
 $('mute').onclick=()=>local?.getAudioTracks().forEach(t=>{t.enabled=!t.enabled;$('mute').textContent=t.enabled?'🎙️ মিউট':'🔇 আনমিউট'});
 
 /* micro jobs and sponsor ads (amounts are stored in poisha) */
-let ads=[],jobs=[],views=[],subs=[],wds=[],etab='home',adStop=null;
+let ads=[],jobs=[],views=[],subs=[],wds=[],gsubs=[],etab='home',adStop=null;
 const money=p=>'৳'+(Number(p||0)/100).toLocaleString('bn-BD',{maximumFractionDigits:2});
 const day=()=>Math.floor((Date.now()+216e5)/864e5);
 const WST={pending:'⏳ অপেক্ষমাণ',approved:'✅ অনুমোদিত',rejected:'❌ বাতিল',paid:'✅ টাকা পাঠানো হয়েছে'};
-function earnStart(){ads=[];jobs=[];views=[];subs=[];wds=[];etab='home';closeAd();
+function earnStart(){ads=[];jobs=[];views=[];subs=[];wds=[];gsubs=[];etab='home';closeAd();
  const watch=(q,set)=>stops.push(onSnapshot(q,s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));earnHome()},()=>{}));
  watch(query(collection(db,'ads'),limit(50)),v=>ads=v);
  watch(query(collection(db,'jobs'),limit(50)),v=>jobs=v);
  watch(query(collection(db,'adviews'),where('uid','==',me.uid)),v=>views=v);
  watch(query(collection(db,'subs'),where('uid','==',me.uid)),v=>{subs=v;track('j',v,x=>x.status,x=>{if(x.status!=='pending')notify('মাইক্রো জব',x.title+' · '+WST[x.status],()=>show('earn'))})});
+ watch(query(collection(db,'gsubs'),where('uid','==',me.uid)),v=>gsubs=v);
  watch(query(collection(db,'withdraws'),where('uid','==',me.uid)),v=>{wds=v.sort((a,b)=>(b.createdAt?.seconds||9e12)-(a.createdAt?.seconds||9e12));track('w',v,x=>x.status,x=>{if(x.status!=='pending')notify('টাকা তোলা',money(x.amount)+' · '+WST[x.status],()=>show('earn'))})})}
 const sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
-const earned=()=>sum(views,'reward')+sum(subs.filter(x=>x.status==='approved'),'reward');
+const earned=()=>sum(views,'reward')+sum([...subs,...gsubs].filter(x=>x.status==='approved'),'reward');
 const balance=()=>earned()-sum(wds.filter(x=>x.status!=='rejected'),'amount');
 const seen=a=>views.some(v=>v.id===me.uid+'_'+a.id+'_'+day());
 function stat(label,value){const c=el('div','card');c.append(el('span','mut',label),el('b','',value));return c}
 function back(title){return[btn('← ফিরে যান',()=>{etab='home';earnHome(true)}),el('h3','center',title)]}
+function openMicro(){const s=el('div','sheet'),h=el('header'),f=el('iframe','full');s.style.zIndex=3;h.append(btn('←',()=>s.remove()),el('b','','মাইক্রো জব'));f.src='micro.html';f.title='মাইক্রো জব';s.append(h,f);$('main').append(s)}
 function earnHome(force){if(!me)return;const box=$('arena');
  /* do not wipe a form while the user is typing in it */
  if(!force&&etab!=='home'&&etab!=='ads'&&box.querySelector('form'))return;
  if(etab==='ads')return adList(box);
  if(etab==='jobs')return jobList(box);
  if(etab==='cash')return cashOut(box);
+ const mj=btn('💼 মাইক্রো জব: ফ্রিল্যান্সার ও বায়ার',openMicro,'go');
  const g=el('div','stats');g.append(stat('আমার ব্যালেন্স',money(balance())),stat('মোট আয়',money(earned())));
  const item=(icon,name,desc,tab)=>{const b=btn('',()=>{etab=tab;earnHome(true)},'card gcard');b.append(el('span','gi',icon),el('b','',name),el('span','mut',desc));return b};
  const left=ads.filter(a=>a.active&&!seen(a)).length,open=jobs.filter(j=>j.active&&!subs.some(s=>s.jobId===j.id&&s.status!=='rejected')).length;
- box.replaceChildren(el('h3','','💼 মাইক্রো জব'),g,
+ box.replaceChildren(el('h3','','💼 মাইক্রো জব'),g,mj,
   item('📺','অ্যাড দেখে আয়',left?left.toLocaleString('bn-BD')+'টি অ্যাড বাকি আছে':'এখন কোনো অ্যাড বাকি নেই','ads'),
   item('📝','ছোট কাজ',open?open.toLocaleString('bn-BD')+'টি কাজ খোলা আছে':'এখন কোনো কাজ নেই','jobs'),
   item('💸','টাকা তুলুন','বিকাশ, নগদ বা রকেটে','cash'))}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="bn" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>মাইক্রো জব কন্ট্রোল</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:system-ui,'Noto Sans Bengali',sans-serif}
+main{max-width:520px;margin:auto;padding:14px}
+.col{display:flex;flex-direction:column;gap:8px}.row{flex-wrap:wrap}.shot{max-width:100%;border-radius:10px}.card{background:#17171f;border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+input,textarea,button{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}
+button{cursor:pointer}.go{background:linear-gradient(120deg,#ff2d6f,#a23bff);font-weight:700}
+label.sw{display:flex;justify-content:space-between;align-items:center}label.sw input{width:22px;height:22px}
+.row{display:flex;gap:8px;align-items:center}.row span{flex:1;overflow-wrap:anywhere}
+[hidden]{display:none!important}code{user-select:all;background:#000;padding:8px;border-radius:8px;overflow-wrap:anywhere}
+select{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}.mut{color:#a2a2ad;font-size:13px}.big{font-size:24px;color:#25e6e0}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stats .card{margin:0}nav{display:flex;gap:6px;flex-wrap:wrap}nav .on{background:#ee1d62}
+</style>
+</head>
+<body><main>
+<a href="admin.html" style="color:#25e6e0">← কন্ট্রোল প্যানেল</a><h2>💼 মাইক্রো জব কন্ট্রোল</h2><p id="msg">লোড হচ্ছে…</p><div id="panel" hidden><div class="stats" id="stats"></div>
+<form class="card" id="sf"><b>সেটিং</b><span class="mut">ডিপোজিট নেওয়ার নম্বর</span><input id="pay" maxlength="60" placeholder="যেমন: bKash 01XXXXXXXXX"><span class="mut">ফি (%)</span><input id="fee" type="number" min="0" max="50" required><button class="go">সেভ করুন</button></form>
+<div class="card"><b>➕ ডিপোজিট যাচাই</b><div class="col" id="deps"></div></div><div class="card"><b>🆕 নতুন কাজ অনুমোদন</b><div id="new"></div></div>
+<div class="card"><b>✅ অনুমোদিত কাজ</b><div class="col" id="live"></div></div><div class="card"><b>👥 রেজিস্ট্রেশন তালিকা</b><input id="find" placeholder="নাম বা নম্বর খুঁজুন"><div class="col" id="regs"></div></div></div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,updateDoc,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAcHw-g0tr_K_nFwoJ505kvkO2aPaPsZ0c",authDomain:"true-chat-6c196.firebaseapp.com",projectId:"true-chat-6c196",storageBucket:"true-chat-6c196.firebasestorage.app",messagingSenderId:"262363283328",appId:"1:262363283328:web:15c632e3af9b111a35cb65"});
+const auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(t,f,c)=>{const b=el('button',c,t);b.type='button';b.onclick=f;return b};
+const fail=e=>alert('সমস্যা হয়েছে: '+(e.code||e.message));
+const money=p=>'৳'+(p/100).toLocaleString('bn-BD',{maximumFractionDigits:2});
+const cost=(j,n)=>Math.round(j.reward*n*(100+j.fee)/100);
+const spent=j=>j.status==='rejected'?0:cost(j,j.closed?j.approved:j.slots);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const card=(...c)=>{const d=el('div','card');d.append(...c);return d};
+const shot=src=>{const i=el('img','shot');i.src=src;return i};
+const ST={pending:'⏳ অপেক্ষায়',active:'✅ চালু',approved:'✅ অনুমোদিত',rejected:'❌ বাতিল'};
+
+let regs=[],jobs=[],subs=[],deps=[],set={fee:10,pay:''},on=false;
+const watch=(c,f)=>onSnapshot(collection(db,c),s=>{f(s.docs.map(d=>({...d.data(),id:d.id})));draw()},fail);
+onAuthStateChanged(auth,u=>{if(!u){$('msg').textContent='আগে কন্ট্রোল প্যানেলে লগইন করুন।';return}if(on)return;on=true;
+ watch('gig',v=>{regs=v;$('msg').textContent='';$('panel').hidden=false});watch('gjobs',v=>jobs=v);watch('gsubs',v=>subs=v);watch('deposits',v=>deps=v);
+ onSnapshot(doc(db,'config','gig'),d=>{set={fee:10,pay:'',...d.data()};$('fee').value=set.fee;$('pay').value=set.pay},fail)});
+const up=(c,id,d)=>updateDoc(doc(db,c,id),d).catch(fail);
+const wallet=uid=>sum(deps.filter(d=>d.uid===uid&&d.status==='approved'),d=>d.amount)-sum(jobs.filter(j=>j.uid===uid&&j.status!=='pending'),spent);
+function draw(){
+ const stat=(t,v)=>card(el('span','mut',t),el('b','big',String(v)));
+ $('stats').replaceChildren(stat('মোট রেজিস্ট্রেশন',regs.length),stat('ফ্রিল্যান্সার',regs.filter(r=>r.freelancer).length),stat('বায়ার',regs.filter(r=>r.buyer).length),stat('চালু কাজ',jobs.filter(j=>j.status==='active'&&!j.closed&&j.approved<j.slots).length),stat('জমা পড়া কাজ',subs.length),stat('ফি আয়',money(sum(jobs,j=>cost(j,j.approved)-j.reward*j.approved))));
+ const fill=(id,list)=>$(id).replaceChildren(...(list.length?list:[el('span','mut','কিছু নেই')]));
+ const row=(text,...b)=>{const r=el('div','row');r.append(el('span','',text),...b);return r};
+ fill('deps',deps.filter(d=>d.status==='pending').map(d=>{const dup=deps.some(x=>x.id!==d.id&&x.trx.toLowerCase()===d.trx.toLowerCase());
+  return row((dup?'⚠️ একই TrxID আগে আছে! ':'')+d.name+' · '+money(d.amount)+' · '+d.method+' · '+d.trx,btn('✅',()=>confirm('নিজের '+d.method+'-এ টাকা এসেছে মিলিয়ে দেখেছেন?')&&up('deposits',d.id,{status:'approved'})),btn('❌',()=>up('deposits',d.id,{status:'rejected'})))}));
+ fill('new',jobs.filter(j=>j.status==='pending').map(j=>{const left=wallet(j.uid),need=cost(j,j.slots);
+  return card(el('b','',j.name+' · '+j.title),el('span','',j.desc),el('span','mut',j.link),el('span','','খরচ '+money(need)+' · ব্যালেন্স '+money(left)),
+   row('',btn('✅ চালু করুন',()=>need>left?alert('বায়ারের ব্যালেন্স কম'):up('gjobs',j.id,{status:'active'}),'go'),btn('❌ বাতিল',()=>up('gjobs',j.id,{status:'rejected'}))))}));
+ fill('live',jobs.filter(j=>j.status==='active').map(j=>row(j.title+' · '+j.approved+'/'+j.slots+(j.closed?' · বন্ধ':''),...(j.closed?[]:[btn('বন্ধ ও বাকি টাকা ফেরত',()=>{const w=subs.filter(s=>s.job===j.id&&s.status==='pending').length;confirm((w?w+'টি কাজ এখনো যাচাই হয়নি। ':'')+'বন্ধ করবেন?')&&up('gjobs',j.id,{closed:true})})]))));
+ const q=$('find').value.trim().toLowerCase();
+ fill('regs',regs.filter(r=>(r.name+r.phone).toLowerCase().includes(q)).map(r=>row(r.name+' · '+r.phone+' · '+[r.freelancer&&'ফ্রিল্যান্সার',r.buyer&&'বায়ার'].filter(Boolean).join(' + ')+(r.buyer?' · ব্যালেন্স '+money(wallet(r.id)):''))))}
+$('find').oninput=draw;
+$('sf').onsubmit=e=>{e.preventDefault();setDoc(doc(db,'config','gig'),{fee:+$('fee').value,pay:$('pay').value.trim()}).then(()=>alert('সেভ হয়েছে')).catch(fail)};
+
+</script>
+</body>
+</html>

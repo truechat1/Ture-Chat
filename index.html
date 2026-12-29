@@ -317,8 +317,20 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #ptr{position:absolute;left:50%;top:0;z-index:9;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 3px 12px #0003;display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--brand);pointer-events:none}
 #ptr.spin span{display:block;animation:turn .7s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 
-#stories .stc{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;background:none;padding:2px}
-#stories small{max-width:76px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fg)}
+#stories .stk{flex:none;position:relative;width:108px;height:184px;padding:0;border-radius:14px;overflow:hidden;background:var(--bg,#222) center/cover;border:1px solid var(--line)}
+#stories .stk .ring{position:absolute;left:7px;top:7px;width:42px;height:42px;padding:3px}
+#stories .stk .ring img.av,#stories .stk .ring .ph{width:36px;height:36px;border-width:2px}
+#stories .stk small{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 7px;background:linear-gradient(transparent,#000b);color:#fff;font-weight:700;font-size:12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stories .stk.mk{display:flex;flex-direction:column;background:var(--card)}
+.mk .top{height:122px;width:100%;display:grid;place-items:center;overflow:hidden;font-size:34px;background:var(--line)}
+.mk .top img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.mk .plus{position:absolute;left:50%;top:104px;margin-left:-18px;width:36px;height:36px;border-radius:50%;background:#1877f2;color:#fff;border:3px solid var(--card);box-sizing:border-box;font:700 22px/28px sans-serif}
+#stories .stk.mk small{position:static;margin-top:auto;padding:0 4px 9px;background:none;color:var(--fg);text-align:center}
+.cstrip{display:flex;gap:6px;overflow-x:auto;flex:none;padding:10px 8px;border-bottom:1px solid var(--line)}
+.cstrip .cst{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;background:none;padding:2px;color:var(--fg)}
+.cstrip small{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.irow .ring{background:linear-gradient(135deg,#25f4ee 0 45%,#fe2c55 55% 100%)}
+.irow .ring.old{background:var(--mut)}.irow .ring.new{background:conic-gradient(#1877f2,#a033ff,#fe2c55,#25f4ee,#1877f2)}
 .ring{flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;padding:3px;position:relative}
 .ring.new{background:conic-gradient(#25e6e0,#20e070,#1e9bff,#25e6e0)}.ring.old{background:var(--mut)}
 .ring.add::after{content:'+';position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;background:#18c6f0;color:#fff;font:700 18px/21px sans-serif}
@@ -1175,8 +1187,12 @@ const agoV4=t=>{const d=Date.now()/1000-t;return d<60?'এইমাত্র':d<
 let storyMap=new Map();
 const seenStory=p=>+pref('st_'+p.uid,'0')>=p.at;
 stories=all=>{storyMap=new Map();all.filter(p=>p.type==='story'&&p.img?.startsWith('data:image/')&&Date.now()/1000-p.at<86400&&!blocks().includes(p.uid)).forEach(p=>storyMap.set(p.uid,[...(storyMap.get(p.uid)||[]),p]));
- const item=(uid,name,f,cls)=>{const b=btn('',f,'stc'),ring=el('span','ring '+cls),a=el('span','ph',(name||'?')[0]);ring.append(a);b.append(ring,el('small','uc',name));user(uid).then(u=>a.replaceWith(avatar(u.name,u.photo)));return b};
- $('stories').replaceChildren(item(me.uid,'স্টোরি দিন',()=>$('spic').click(),'add'),...[...storyMap].map(([u,l])=>item(u,l[0].name,()=>playStory(u),seenStory(l[0])?'old':'new')));renderChats()};
+ const mk=btn('',()=>$('spic').click(),'stk mk'),top=el('span','top','👤');mk.append(top,el('span','plus','+'),el('small','','স্টোরি দিন'));user(me.uid).then(u=>{if(u.photo){const i=el('img');i.src=u.photo;i.alt='';top.replaceChildren(i)}});
+ const cards_=[...storyMap].map(([u,l])=>{const b=btn('',()=>playStory(u),'stk'),ring=el('span','ring '+(seenStory(l[0])?'old':'new')),a=el('span','ph',(l[0].name||'?')[0]);b.style.backgroundImage='url("'+l[0].img.replace(/"/g,'')+'")';ring.append(a);b.append(ring,el('small','uc',l[0].name));user(u).then(x=>a.replaceWith(avatar(x.name,x.photo)));return b});
+ $('stories').replaceChildren(mk,...cards_);renderChats()};
+/* round story line on the chat page */
+function storyStrip(){const item=(uid,name,f,cls)=>{const b=btn('',f,'cst'),ring=el('span','ring '+cls),a=el('span','ph',(name||'?')[0]);ring.append(a);b.append(ring,el('small','uc',name));user(uid).then(u=>a.replaceWith(avatar(u.name,u.photo)));return b},s=el('div','cstrip');
+ s.append(item(me.uid,'স্টোরি দিন',()=>$('spic').click(),'add'),...[...storyMap].map(([u,l])=>item(u,l[0].name,()=>playStory(u),seenStory(l[0])?'old':'new')));return s}
 function playStory(uid,i=0){const l=[...storyMap.get(uid)||[]].reverse(),p=l[i];if(!p){$('viewer').hidden=true;return feed()}
  save('st_'+uid,Math.max(+pref('st_'+uid,'0'),p.at));view(p);if(i+1<l.length)$('viewer').append(btn('পরেরটা',()=>playStory(uid,i+1)))}
 
@@ -1189,7 +1205,7 @@ async function renderChats(){if(!me)return;const seq=++chatSeq,unread=c=>c.lastB
   if(storyMap.has(o))ring.onclick=e=>{e.stopPropagation();playStory(o)};
   g.append(el('b','uc',p.name),el('span','uc sub',(n?'নতুন মেসেজ: '+c.last.slice(0,30):mine?((c.seen?.[o]?.seconds||0)>=t?'দেখেছে':'পাঠানো হয়েছে'):c.last.slice(0,30))+' · '+agoV4(t)));
   r.append(ring,g);if(n)r.append(el('i','dot'));return r}));
- if(seq===chatSeq)$('chats').replaceChildren(...(rows.length?rows:[el('p','center mut','এখনো কোনো চ্যাট নেই। "বন্ধু" থেকে কাউকে মেসেজ দিন।')]))}
+ if(seq===chatSeq)$('chats').replaceChildren(storyStrip(),...(rows.length?rows:[el('p','center mut','এখনো কোনো চ্যাট নেই। "বন্ধু" থেকে কাউকে মেসেজ দিন।')]))}
 const markReadV4=markRead;
 const sendSeen=id=>{if(pref('receipt','1')!=='1'||document.hidden)return;const c=chatsList.find(x=>x.id===id);
  if(c&&c.lastBy&&c.lastBy!==me.uid&&(c.updatedAt?.seconds||0)>(c.seen?.[me.uid]?.seconds||0))setDoc(doc(db,'chats',id),{seen:{[me.uid]:serverTimestamp()}},{merge:true}).catch(()=>{})};

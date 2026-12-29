@@ -107,7 +107,8 @@ function work(box){box.append(card(el('span','','মাইক্রো জব �
   const c=card(el('b','uc',j.title),el('span','big',money(j.reward)),el('span','mut',j.cat+' · জায়গা বাকি '+(j.slots-j.approved)),el('span','uc',j.desc));
   if(okPic(j.img)){const i=shot(j.img);i.classList.add('jobpic');c.insertBefore(i,c.children[1])}
   if(j.link){const a=el('a','','🔗 কাজের লিংক');a.href=j.link;a.target='_blank';a.rel='noopener';a.style.color='#25e6e0';c.append(a)}
-  c.append(btn('কাজটি করেছি',()=>f.hidden=!f.hidden,'go'),f);box.append(c)});
+  c.append(btn('কাজটি করেছি',()=>f.hidden=!f.hidden,'go'),f);box.append(c);
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setDoc(doc(db,'gjobs',j.id,'views',me.uid),{name:me.displayName||'ব্যবহারকারী',at:serverTimestamp()}).catch(()=>{})}},{threshold:.4});io.observe(c)});
  if(mine.length)box.append(card(el('b','','আমার জব'),...mine.map(j=>el('span','uc',j.title+' · '+money(j.reward)+' · '+j.approved+'/'+j.slots+' · '+(j.closed?'🔒':window.tcT?.(ST[j.status])||ST[j.status])))));
  if(done.length)box.append(card(el('b','','আমার জমা দেওয়া কাজ'),...done.map(s=>el('span','',s.title+' · '+money(s.reward)+' · '+ST[s.status]))))}
 function approve(s){const j=mine.find(x=>x.id===s.job);if(!j||j.closed||j.approved>=j.slots)return alert('এই কাজের জায়গা শেষ বা কাজটি বন্ধ');

@@ -18,7 +18,7 @@ select{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;
 </head>
 <body><main>
 <a href="admin.html" style="color:#25e6e0">← কন্ট্রোল প্যানেল</a><h2>💼 মাইক্রো জব কন্ট্রোল</h2><p id="msg">লোড হচ্ছে…</p><div id="panel" hidden><div class="stats" id="stats"></div>
-<form class="card" id="sf"><b>সেটিং</b><span class="mut">ডিপোজিট নেওয়ার নম্বর</span><input id="pay" maxlength="60" placeholder="যেমন: bKash 01XXXXXXXXX"><span class="mut">ফি (%)</span><input id="fee" type="number" min="0" max="50" required><button class="go">সেভ করুন</button></form>
+<form class="card" id="sf"><b>সেটিং</b><span class="mut">বিকাশ নম্বর</span><input id="payBkash" type="tel" maxlength="30" placeholder="01XXXXXXXXX"><span class="mut">নগদ নম্বর</span><input id="payNagad" type="tel" maxlength="30" placeholder="01XXXXXXXXX"><span class="mut">রকেট নম্বর</span><input id="payRocket" type="tel" maxlength="30" placeholder="01XXXXXXXXXX"><span class="mut">অন্য নির্দেশনা / সাধারণ নম্বর (ঐচ্ছিক)</span><input id="pay" maxlength="60"><span class="mut">ফি (%)</span><input id="fee" type="number" min="0" max="50" required><button class="go">সেভ করুন</button></form>
 <div class="card"><b>➕ ডিপোজিট যাচাই</b><div class="col" id="deps"></div></div><div class="card"><b>🆕 নতুন কাজ অনুমোদন</b><div id="new"></div></div>
 <div class="card"><b>✅ অনুমোদিত কাজ</b><div class="col" id="live"></div></div><div class="card"><b>👥 রেজিস্ট্রেশন তালিকা</b><input id="find" placeholder="নাম বা নম্বর খুঁজুন"><div class="col" id="regs"></div></div></div>
 </main>
@@ -44,7 +44,7 @@ let regs=[],jobs=[],subs=[],deps=[],set={fee:10,pay:''},on=false;
 const watch=(c,f)=>onSnapshot(collection(db,c),s=>{f(s.docs.map(d=>({...d.data(),id:d.id})));draw()},fail);
 onAuthStateChanged(auth,u=>{if(!u){$('msg').textContent='আগে কন্ট্রোল প্যানেলে লগইন করুন।';return}if(on)return;on=true;
  watch('gig',v=>{regs=v;$('msg').textContent='';$('panel').hidden=false});watch('gjobs',v=>jobs=v);watch('gsubs',v=>subs=v);watch('deposits',v=>deps=v);
- onSnapshot(doc(db,'config','gig'),d=>{set={fee:10,pay:'',...d.data()};$('fee').value=set.fee;$('pay').value=set.pay},fail)});
+ onSnapshot(doc(db,'config','gig'),d=>{set={fee:10,pay:'',...d.data()};$('fee').value=set.fee;$('pay').value=set.pay;for(const k of['payBkash','payNagad','payRocket'])$(k).value=set[k]||''},fail)});
 const up=(c,id,d)=>updateDoc(doc(db,c,id),d).catch(fail);
 const wallet=uid=>sum(deps.filter(d=>d.uid===uid&&d.status==='approved'),d=>d.amount)-sum(jobs.filter(j=>j.uid===uid&&j.status!=='pending'),spent);
 function draw(){
@@ -53,7 +53,9 @@ function draw(){
  const fill=(id,list)=>$(id).replaceChildren(...(list.length?list:[el('span','mut','কিছু নেই')]));
  const row=(text,...b)=>{const r=el('div','row');r.append(el('span','',text),...b);return r};
  fill('deps',deps.filter(d=>d.status==='pending').map(d=>{const dup=deps.some(x=>x.id!==d.id&&x.trx.toLowerCase()===d.trx.toLowerCase());
-  return row((dup?'⚠️ একই TrxID আগে আছে! ':'')+d.name+' · '+money(d.amount)+' · '+d.method+' · '+d.trx,btn('✅',()=>confirm('নিজের '+d.method+'-এ টাকা এসেছে মিলিয়ে দেখেছেন?')&&up('deposits',d.id,{status:'approved'})),btn('❌',()=>up('deposits',d.id,{status:'rejected'})))}));
+  return card(...(dup?[el('b','','⚠️ একই TrxID আগে আছে!')]:[]),el('b','',d.name+' · '+money(d.amount)),el('span','',d.method+' · TrxID: '+d.trx),...(d.from?[el('span','','পাঠানো নম্বর: '+d.from)]:[]),
+   ...(/^data:image\//.test(d.img||'')?[shot(d.img)]:[el('span','mut','স্ক্রিনশট নেই')]),
+   row('',btn('✅ অনুমোদন',()=>confirm('নিজের '+d.method+'-এ টাকা এসেছে মিলিয়ে দেখেছেন?')&&up('deposits',d.id,{status:'approved'}),'go'),btn('❌ বাতিল',()=>confirm('বাতিল করবেন?')&&up('deposits',d.id,{status:'rejected'}))))}));
  fill('new',jobs.filter(j=>j.status==='pending').map(j=>{const left=wallet(j.uid),need=cost(j,j.slots);
   return card(el('b','',j.name+' · '+j.title),...(/^data:image\//.test(j.img||'')?[shot(j.img)]:[]),el('span','',j.desc),el('span','mut',j.link),el('span','','খরচ '+money(need)+' · ব্যালেন্স '+money(left)),
    row('',btn('✅ চালু করুন',()=>need>left?alert('বায়ারের ব্যালেন্স কম'):up('gjobs',j.id,{status:'active'}),'go'),btn('❌ বাতিল',()=>up('gjobs',j.id,{status:'rejected'}))))}));
@@ -61,7 +63,7 @@ function draw(){
  const q=$('find').value.trim().toLowerCase();
  fill('regs',regs.filter(r=>(r.name+r.phone).toLowerCase().includes(q)).map(r=>row(r.name+' · '+r.phone+' · '+[r.freelancer&&'ফ্রিল্যান্সার',r.buyer&&'বায়ার'].filter(Boolean).join(' + ')+(r.buyer?' · ব্যালেন্স '+money(wallet(r.id)):''))))}
 $('find').oninput=draw;
-$('sf').onsubmit=e=>{e.preventDefault();setDoc(doc(db,'config','gig'),{fee:+$('fee').value,pay:$('pay').value.trim()}).then(()=>alert('সেভ হয়েছে')).catch(fail)};
+$('sf').onsubmit=e=>{e.preventDefault();setDoc(doc(db,'config','gig'),{fee:+$('fee').value,pay:$('pay').value.trim(),payBkash:$('payBkash').value.trim(),payNagad:$('payNagad').value.trim(),payRocket:$('payRocket').value.trim()}).then(()=>alert('সেভ হয়েছে')).catch(fail)};
 
 </script>
 </body>

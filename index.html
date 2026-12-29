@@ -330,6 +330,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .seen{align-self:flex-end;font-size:11px;color:var(--mut)}#items .m{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .m audio{display:block;width:220px;max-width:100%}#mic.on{background:#e11d48;color:#fff}
 #cmore{margin-left:auto;font-size:22px}.views{margin-left:auto}
+#send{flex-wrap:nowrap}#send #inp{flex:1;min-width:0}#send button{flex:none}
 </style>
 </head>
 <body>
@@ -1161,15 +1162,6 @@ openHash();
  const end=e=>{if(!box)return;box=null;if(e.type==='touchend'&&pull>=70){ptr.classList.add('spin');mark.style.transform='';set(false);setTimeout(()=>location.reload(),250)}else ptr.hidden=true;pull=0};
  main.addEventListener('touchend',end);main.addEventListener('touchcancel',end)}
 
-</script>
-<script>
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-let ask;const ib=document.getElementById('install');
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
-addEventListener('appinstalled',()=>ib.hidden=true);
-if(matchMedia('(display-mode: standalone)').matches)ib.hidden=true;
-ib.onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('Chrome-এর মেনু (⋮) থেকে "Add to Home screen" বা "Install app" চাপুন')};
-
 /* ===== v4: inbox, story, seen, theme, block, voice, menu, views ===== */
 function blocks(){return myInfo?.blocks||[]}
 async function setBlock(id,on){const next={...myInfo,blocks:on?[...new Set([...blocks(),id])]:blocks().filter(x=>x!==id)};
@@ -1177,7 +1169,7 @@ async function setBlock(id,on){const next={...myInfo,blocks:on?[...new Set([...b
 const askBlock=async id=>{const p=await user(id);if(confirm(p.name+'-কে ব্লক করবেন?')){await setBlock(id,true);closeSheet()}};
 function menu(title,items){const v=$('viewer'),close=()=>v.hidden=true;v.hidden=false;
  v.replaceChildren(el('b','center uc',title),...items.filter(Boolean).map(([t,f])=>btn(t,()=>{close();f()})),btn('বাতিল',close))}
-const ago=t=>{const d=Date.now()/1000-t;return d<60?'এইমাত্র':d<3600?num(Math.floor(d/60))+' মি. আগে':d<86400?num(Math.floor(d/3600))+' ঘ. আগে':num(Math.floor(d/86400))+' দিন আগে'};
+const agoV4=t=>{const d=Date.now()/1000-t;return d<60?'এইমাত্র':d<3600?num(Math.floor(d/60))+' মি. আগে':d<86400?num(Math.floor(d/3600))+' ঘ. আগে':num(Math.floor(d/86400))+' দিন আগে'};
 
 /* stories */
 let storyMap=new Map();
@@ -1195,13 +1187,13 @@ async function renderChats(){if(!me)return;const seq=++chatSeq,unread=c=>c.lastB
  const rows=await Promise.all(list.map(async c=>{const o=other(c),p=await user(o),n=unread(c),t=c.updatedAt?.seconds||Date.now()/1000,mine=c.lastBy===me.uid;
   const r=btn('',()=>chat(o),'irow'+(n?' new':'')),ring=el('span','ring '+(storyMap.has(o)?(seenStory(storyMap.get(o)[0])?'old':'new'):'')),g=el('span','grow');ring.append(avatar(p.name,p.photo));
   if(storyMap.has(o))ring.onclick=e=>{e.stopPropagation();playStory(o)};
-  g.append(el('b','uc',p.name),el('span','uc sub',(n?'নতুন মেসেজ: '+c.last.slice(0,30):mine?((c.seen?.[o]?.seconds||0)>=t?'দেখেছে':'পাঠানো হয়েছে'):c.last.slice(0,30))+' · '+ago(t)));
+  g.append(el('b','uc',p.name),el('span','uc sub',(n?'নতুন মেসেজ: '+c.last.slice(0,30):mine?((c.seen?.[o]?.seconds||0)>=t?'দেখেছে':'পাঠানো হয়েছে'):c.last.slice(0,30))+' · '+agoV4(t)));
   r.append(ring,g);if(n)r.append(el('i','dot'));return r}));
  if(seq===chatSeq)$('chats').replaceChildren(...(rows.length?rows:[el('p','center mut','এখনো কোনো চ্যাট নেই। "বন্ধু" থেকে কাউকে মেসেজ দিন।')]))}
-const markRead0=markRead;
+const markReadV4=markRead;
 const sendSeen=id=>{if(pref('receipt','1')!=='1'||document.hidden)return;const c=chatsList.find(x=>x.id===id);
  if(c&&c.lastBy&&c.lastBy!==me.uid&&(c.updatedAt?.seconds||0)>(c.seen?.[me.uid]?.seconds||0))setDoc(doc(db,'chats',id),{seen:{[me.uid]:serverTimestamp()}},{merge:true}).catch(()=>{})};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&openChat){markRead0(openChat);sendSeen(openChat)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&openChat){markReadV4(openChat);sendSeen(openChat)}});
 
 /* themes, chat menu, voice */
 const THEMES={'':['ডিফল্ট','',''],ocean:['সমুদ্র','linear-gradient(120deg,#0072ff,#00c6ff)','#0b2a4a'],forest:['বন','linear-gradient(120deg,#11998e,#2fbf71)','#0f2e24'],sunset:['সূর্যাস্ত','linear-gradient(120deg,#f7971e,#f44369)','#3a1c2b'],violet:['বেগুনি','linear-gradient(120deg,#654ea3,#c471ed)','#24193f'],love:['ভালোবাসা','linear-gradient(120deg,#ff416c,#ff4b2b)','#3b1018']};
@@ -1210,8 +1202,8 @@ const hbtn=(t,label,id)=>{const b=btn(t,null);b.id=id;b.hidden=true;b.setAttribu
 const cmore=hbtn('⋮','চ্যাট অপশন','cmore');$('sheet').querySelector('header').append(cmore);
 const mic=hbtn('🎤','ভয়েস পাঠান','mic');$('send').insertBefore(mic,$('send').lastElementChild);
 let rec=null;
-const closeSheet0=closeSheet;closeSheet=()=>{if(rec){rec.cancel=true;rec.stop()}cmore.hidden=mic.hidden=true;paintTheme('');closeSheet0()};$('back').onclick=closeSheet;
-const chat0=chat;chat=async o=>{await chat0(o);const id=pair(o);if(openChat!==id)return;const ref=doc(db,'chats',id);
+const closeSheetV4=closeSheet;closeSheet=()=>{if(rec){rec.cancel=true;rec.stop()}cmore.hidden=mic.hidden=true;paintTheme('');closeSheetV4()};$('back').onclick=closeSheet;
+const chatV4=chat;chat=async o=>{await chatV4(o);const id=pair(o);if(openChat!==id)return;const ref=doc(db,'chats',id);
  const refused=async()=>{if(blocks().includes(o)){alert('আপনি একে ব্লক করেছেন। সেটিং থেকে আনব্লক করুন।');return true}
   const d=(await getDoc(doc(db,'users',o))).data();if(d?.info?.blocks?.includes(me.uid)){alert('এই ব্যক্তিকে মেসেজ পাঠানো যাচ্ছে না।');return true}return false};
  const text0=sendTo;sendTo=async t=>{if(!await refused())await text0(t)};
@@ -1239,11 +1231,11 @@ bubble=(m,d,chatRef,p)=>{if(m.hidden?.includes(me.uid))return null;const mine=m.
  b.onpointermove=e=>{if(x==null)return;const mx=e.clientX-x;if(Math.abs(mx)>10||Math.abs(e.clientY-y)>10)clearTimeout(t);dx=mine?Math.min(0,mx):Math.max(0,mx);b.style.transform='translateX('+Math.max(-80,Math.min(80,dx))+'px)'};
  b.onpointerup=end;b.onpointercancel=()=>{dx=0;end()};b.oncontextmenu=e=>e.preventDefault();
  if(mine)return b;const r=el('div','mrow');r.append(avatar(p.name,p.photo),b);return r};
-const msgMenu0=msgMenu;msgMenu=(m,d,chatRef)=>{msgMenu0(m,d,chatRef);if(m.audio&&m.uid===me.uid&&!m.deleted){const u=$('viewer').querySelector('button'),go=u.onclick;u.onclick=async()=>{await go();updateDoc(d.ref,{audio:''}).catch(()=>{})}}};
+const msgMenuV4=msgMenu;msgMenu=(m,d,chatRef)=>{msgMenuV4(m,d,chatRef);if(m.audio&&m.uid===me.uid&&!m.deleted){const u=$('viewer').querySelector('button'),go=u.onclick;u.onclick=async()=>{await go();updateDoc(d.ref,{audio:''}).catch(()=>{})}}};
 
 /* post menu and views */
 const onSeen=(node,f)=>{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();f()}},{threshold:.4});io.observe(node)};
-const card0=card;card=p=>{const d=card0(p);if(blocks().includes(p.uid)||pref('hp_'+p.ref.id,'')){d.hidden=true;return d}
+const cardV4=card;card=p=>{const d=cardV4(p);if(blocks().includes(p.uid)||pref('hp_'+p.ref.id,'')){d.hidden=true;return d}
  const head=d.firstElementChild;head.querySelector('[aria-label="মুছুন"]')?.remove();const mine=p.uid===me.uid,url=appURL()+'#post='+p.ref.id;
  const dots=btn('⋮',()=>menu('পোস্ট অপশন',[
   mine&&['✏️ লেখা এডিট',async()=>{const t=prompt('পোস্টের লেখা',p.text||'');if(t===null)return;try{await updateDoc(p.ref,{text:t.trim()});p.text=t.trim();let x=d.querySelector('.txt');if(!x){x=el('div','txt');head.after(x)}x.textContent=p.text}catch(e){fail(e)}}],
@@ -1257,7 +1249,7 @@ const card0=card;card=p=>{const d=card0(p);if(blocks().includes(p.uid)||pref('hp
  dots.setAttribute('aria-label','পোস্ট অপশন');head.append(dots);
  const eye=el('span','mut views','👁 ০');d.lastElementChild.append(eye);const V=collection(p.ref,'views');
  onSeen(d,async()=>{try{if(!mine)await setDoc(doc(V,me.uid),{at:serverTimestamp()})}catch(e){}try{eye.textContent='👁 '+num((await getCountFromServer(V)).data().count)}catch(e){}});return d};
-const jobCard0=jobCard;jobCard=o=>{const c=jobCard0(o);if(o.jid&&o.owner!==me.uid)onSeen(c,()=>setDoc(doc(db,'gjobs',o.jid,'views',me.uid),{name:me.displayName,at:serverTimestamp()}).catch(()=>{}));return c};
+const jobCardV4=jobCard;jobCard=o=>{const c=jobCardV4(o);if(o.jid&&o.owner!==me.uid)onSeen(c,()=>setDoc(doc(db,'gjobs',o.jid,'views',me.uid),{name:me.displayName,at:serverTimestamp()}).catch(()=>{}));return c};
 const jv=el('div','card col');jv.id='jobviews';dash.after(jv);
 async function jobViews(){jv.replaceChildren(el('b','','💼 আমার জব কে কে দেখেছে'));if(!myg.length)return jv.append(el('span','mut','আপনি এখনো জব পোস্ট করেননি। করে থাকলে একবার আয় পেজ খুলুন।'));
  for(const j of myg){const box=el('details'),sum_=el('summary','uc',j.title);box.append(sum_);jv.append(box);
@@ -1270,6 +1262,15 @@ function paintBlocked(){blockBox.replaceChildren(...(blocks().length?blocks().ma
 new MutationObserver(()=>{if(sheetS.hidden)return;const card_=(title,...n)=>{const c=el('div','card col');c.append(el('b','',title),...n);return c};
  const row=el('label','set'),chk=el('input');chk.type='checkbox';chk.checked=pref('receipt','1')==='1';chk.onchange=()=>save('receipt',chk.checked?'1':'0');row.append(el('span','','আমি মেসেজ দেখলে জানাবে'),chk);
  paintBlocked();sheetS.lastChild.prepend(card_('🚫 ব্লক করা প্রোফাইল',blockBox),card_('🔒 প্রাইভেসি',row))}).observe(sheetS,{attributes:true,attributeFilter:['hidden']});
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let ask;const ib=document.getElementById('install');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>ib.hidden=true);
+if(matchMedia('(display-mode: standalone)').matches)ib.hidden=true;
+ib.onclick=async()=>{if(ask){ask.prompt();await ask.userChoice;ask=null}else alert('Chrome-এর মেনু (⋮) থেকে "Add to Home screen" বা "Install app" চাপুন')};
+
 </script>
 </body>
 </html>

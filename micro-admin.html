@@ -55,7 +55,7 @@ function draw(){
  fill('deps',deps.filter(d=>d.status==='pending').map(d=>{const dup=deps.some(x=>x.id!==d.id&&x.trx.toLowerCase()===d.trx.toLowerCase());
   return row((dup?'⚠️ একই TrxID আগে আছে! ':'')+d.name+' · '+money(d.amount)+' · '+d.method+' · '+d.trx,btn('✅',()=>confirm('নিজের '+d.method+'-এ টাকা এসেছে মিলিয়ে দেখেছেন?')&&up('deposits',d.id,{status:'approved'})),btn('❌',()=>up('deposits',d.id,{status:'rejected'})))}));
  fill('new',jobs.filter(j=>j.status==='pending').map(j=>{const left=wallet(j.uid),need=cost(j,j.slots);
-  return card(el('b','',j.name+' · '+j.title),el('span','',j.desc),el('span','mut',j.link),el('span','','খরচ '+money(need)+' · ব্যালেন্স '+money(left)),
+  return card(el('b','',j.name+' · '+j.title),...(/^data:image\//.test(j.img||'')?[shot(j.img)]:[]),el('span','',j.desc),el('span','mut',j.link),el('span','','খরচ '+money(need)+' · ব্যালেন্স '+money(left)),
    row('',btn('✅ চালু করুন',()=>need>left?alert('বায়ারের ব্যালেন্স কম'):up('gjobs',j.id,{status:'active'}),'go'),btn('❌ বাতিল',()=>up('gjobs',j.id,{status:'rejected'}))))}));
  fill('live',jobs.filter(j=>j.status==='active').map(j=>row(j.title+' · '+j.approved+'/'+j.slots+(j.closed?' · বন্ধ':''),...(j.closed?[]:[btn('বন্ধ ও বাকি টাকা ফেরত',()=>{const w=subs.filter(s=>s.job===j.id&&s.status==='pending').length;confirm((w?w+'টি কাজ এখনো যাচাই হয়নি। ':'')+'বন্ধ করবেন?')&&up('gjobs',j.id,{closed:true})})]))));
  const q=$('find').value.trim().toLowerCase();

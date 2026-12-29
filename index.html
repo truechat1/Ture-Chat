@@ -322,8 +322,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #stories .stk .ring img.av,#stories .stk .ring .ph{width:36px;height:36px;border-width:2px}
 #stories .stk small{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 7px;background:linear-gradient(transparent,#000b);color:#fff;font-weight:700;font-size:12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stories .stk.mk{display:flex;flex-direction:column;background:var(--card)}
-.mk .top{height:122px;width:100%;display:grid;place-items:center;overflow:hidden;font-size:34px;background:var(--line)}
-.mk .top img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.mk .mktop{height:122px;width:100%;display:grid;place-items:center;overflow:hidden;font-size:34px;background:var(--line)}
+.mk .mktop img{width:100%;height:100%;object-fit:cover;border-radius:0}
 .mk .plus{position:absolute;left:50%;top:104px;margin-left:-18px;width:36px;height:36px;border-radius:50%;background:#1877f2;color:#fff;border:3px solid var(--card);box-sizing:border-box;font:700 22px/28px sans-serif}
 #stories .stk.mk small{position:static;margin-top:auto;padding:0 4px 9px;background:none;color:var(--fg);text-align:center}
 .cstrip{display:flex;gap:6px;overflow-x:auto;flex:none;padding:10px 8px;border-bottom:1px solid var(--line)}
@@ -343,6 +343,22 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .m audio{display:block;width:220px;max-width:100%}#mic.on{background:#e11d48;color:#fff}
 #cmore{margin-left:auto;font-size:22px}.views{margin-left:auto}
 #send{flex-wrap:nowrap}#send #inp{flex:1;min-width:0}#send button{flex:none}
+
+/* v5 */
+.mk .plus{width:40px;height:40px;margin-left:-20px;top:101px;background:var(--grad);border:3px solid var(--card);box-shadow:0 3px 10px #ee1d6266;font-size:0;z-index:1}
+.mk .plus::before,.mk .plus::after,.ring.add::after{content:'';position:absolute}
+.mk .plus::before,.mk .plus::after{left:50%;top:50%;width:16px;height:3px;border-radius:3px;background:#fff;transform:translate(-50%,-50%)}
+.mk .plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.ring.add::after{right:0;bottom:0;width:22px;height:22px;border:2px solid var(--card);border-radius:50%;background:linear-gradient(#fff,#fff) center/10px 2px no-repeat,linear-gradient(#fff,#fff) center/2px 10px no-repeat,var(--grad)}
+.ring.new,.irow .ring,.irow .ring.new,.ring.add{background:var(--grad)}.irow .ring.old,.ring.old{background:var(--line)}
+:root:not(.dark):has(#inbox.on),:root:not(.dark):has(#inbox:not([hidden]):not(.v)){--bg:#fff}
+:root:not(.dark) #inbox,:root:not(.dark) #chats,:root:not(.dark) .cstrip,:root:not(.dark) .irow,:root:not(.dark) .irow.new{background:#fff}
+#inbox{overflow-x:hidden}.irow,.cstrip{box-sizing:border-box;max-width:100%}
+.cpanel{width:min(340px,90vw);max-height:82vh;overflow-y:auto;background:var(--card);color:var(--fg);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--fg)}
+.sw i{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center}.sw em{width:28px;height:16px;border-radius:9px}.sw small{font-size:10px}
+.cprow{flex:none;text-align:left;width:100%}
 </style>
 </head>
 <body>
@@ -1187,7 +1203,7 @@ const agoV4=t=>{const d=Date.now()/1000-t;return d<60?'এইমাত্র':d<
 let storyMap=new Map();
 const seenStory=p=>+pref('st_'+p.uid,'0')>=p.at;
 stories=all=>{storyMap=new Map();all.filter(p=>p.type==='story'&&p.img?.startsWith('data:image/')&&Date.now()/1000-p.at<86400&&!blocks().includes(p.uid)).forEach(p=>storyMap.set(p.uid,[...(storyMap.get(p.uid)||[]),p]));
- const mk=btn('',()=>$('spic').click(),'stk mk'),top=el('span','top','👤');mk.append(top,el('span','plus','+'),el('small','','স্টোরি দিন'));user(me.uid).then(u=>{if(u.photo){const i=el('img');i.src=u.photo;i.alt='';top.replaceChildren(i)}});
+ const mk=btn('',()=>$('spic').click(),'stk mk'),top=el('span','mktop','👤');mk.append(top,el('span','plus','+'),el('small','','স্টোরি'));user(me.uid).then(u=>{if(u.photo){const i=el('img');i.src=u.photo;i.alt='';top.replaceChildren(i)}});
  const cards_=[...storyMap].map(([u,l])=>{const b=btn('',()=>playStory(u),'stk'),ring=el('span','ring '+(seenStory(l[0])?'old':'new')),a=el('span','ph',(l[0].name||'?')[0]);b.style.backgroundImage='url("'+l[0].img.replace(/"/g,'')+'")';ring.append(a);b.append(ring,el('small','uc',l[0].name));user(u).then(x=>a.replaceWith(avatar(x.name,x.photo)));return b});
  $('stories').replaceChildren(mk,...cards_);renderChats()};
 /* round story line on the chat page */
@@ -1212,8 +1228,18 @@ const sendSeen=id=>{if(pref('receipt','1')!=='1'||document.hidden)return;const c
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&openChat){markReadV4(openChat);sendSeen(openChat)}});
 
 /* themes, chat menu, voice */
-const THEMES={'':['ডিফল্ট','',''],ocean:['সমুদ্র','linear-gradient(120deg,#0072ff,#00c6ff)','#0b2a4a'],forest:['বন','linear-gradient(120deg,#11998e,#2fbf71)','#0f2e24'],sunset:['সূর্যাস্ত','linear-gradient(120deg,#f7971e,#f44369)','#3a1c2b'],violet:['বেগুনি','linear-gradient(120deg,#654ea3,#c471ed)','#24193f'],love:['ভালোবাসা','linear-gradient(120deg,#ff416c,#ff4b2b)','#3b1018']};
-const paintTheme=k=>{const t=THEMES[k]||THEMES[''],x=$('sheet').style;t[1]?x.setProperty('--grad',t[1]):x.removeProperty('--grad');$('items').style.background=t[2]};
+const THEMES={'':['ডিফল্ট','',''],
+ ocean:['সমুদ্র','linear-gradient(135deg,#0072ff,#00c6ff)','linear-gradient(180deg,#e3f4ff,#fff)'],
+ forest:['সবুজ বন','linear-gradient(135deg,#0f8a7e,#2fbf71)','linear-gradient(180deg,#e4f7ea,#fff)'],
+ sunset:['সূর্যাস্ত','linear-gradient(135deg,#f7971e,#f44369)','linear-gradient(180deg,#fff0e0,#ffe3ea)'],
+ violet:['ল্যাভেন্ডার','linear-gradient(135deg,#654ea3,#c471ed)','linear-gradient(180deg,#f1eaff,#fff)'],
+ love:['ভালোবাসা','linear-gradient(135deg,#ff416c,#ff4b2b)','radial-gradient(circle at 20% 20%,#ffd1dc 0 3px,transparent 4px) 0 0/46px 46px,#fff3f6'],
+ sakura:['চেরি ফুল','linear-gradient(135deg,#ec6f9e,#f7a1c4)','radial-gradient(circle,#f9c9dc 0 4px,transparent 5px) 0 0/38px 38px,#fff8fb'],
+ night:['তারাভরা রাত','linear-gradient(135deg,#4776e6,#8e54e9)','radial-gradient(circle,#fff8 0 1px,transparent 2px) 0 0/34px 34px,#0d1030',1],
+ neon:['নিয়ন','linear-gradient(135deg,#fe2c55,#25c8c4)','#08080c',1],
+ gold:['সোনালি','linear-gradient(135deg,#a8741a,#d4a62a)','linear-gradient(180deg,#1d180c,#0c0a05)',1]};
+const paintTheme=k=>{const t=THEMES[k]||THEMES[''],x=$('sheet').style,m=$('items').style;t[1]?x.setProperty('--grad',t[1]):x.removeProperty('--grad');
+ m.background=t[2];for(const[v,c]of[['--card',t[3]?'#24242e':'#f0f1f5'],['--fg',t[3]?'#fff':'#121214']])t[1]?m.setProperty(v,c):m.removeProperty(v);m.color=t[1]?'var(--fg)':''};
 const hbtn=(t,label,id)=>{const b=btn(t,null);b.id=id;b.hidden=true;b.setAttribute('aria-label',label);return b};
 const cmore=hbtn('⋮','চ্যাট অপশন','cmore');$('sheet').querySelector('header').append(cmore);
 const mic=hbtn('🎤','ভয়েস পাঠান','mic');$('send').insertBefore(mic,$('send').lastElementChild);
@@ -1278,6 +1304,20 @@ function paintBlocked(){blockBox.replaceChildren(...(blocks().length?blocks().ma
 new MutationObserver(()=>{if(sheetS.hidden)return;const card_=(title,...n)=>{const c=el('div','card col');c.append(el('b','',title),...n);return c};
  const row=el('label','set'),chk=el('input');chk.type='checkbox';chk.checked=pref('receipt','1')==='1';chk.onchange=()=>save('receipt',chk.checked?'1':'0');row.append(el('span','','আমি মেসেজ দেখলে জানাবে'),chk);
  paintBlocked();sheetS.lastChild.prepend(card_('🚫 ব্লক করা প্রোফাইল',blockBox),card_('🔒 প্রাইভেসি',row))}).observe(sheetS,{attributes:true,attributeFilter:['hidden']});
+/* ===== v5: chat options panel ===== */
+function chatPanel(o,ref){const v=$('viewer'),close=()=>v.hidden=true,box=el('div','cpanel'),grid=el('div','swatches');v.hidden=false;
+ Object.entries(THEMES).forEach(([k,t])=>{const b=btn('',()=>{close();paintTheme(k);setDoc(ref,{members:[me.uid,o].sort(),theme:k},{merge:true}).catch(fail)},'sw'),c=el('i'),dot=el('em');c.style.background=t[2]||'#fff';dot.style.background=t[1]||'var(--grad)';c.append(dot);b.append(c,el('small','',t[0]));grid.append(b)});
+ const row=(text,f)=>btn(text,f,'cprow'),on=pref('receipt','1')==='1',blocked=blocks().includes(o);
+ box.append(el('b','','🎨 চ্যাট থিম'),grid,
+  row('👤 প্রোফাইল দেখুন',()=>{close();closeSheet();openProfile(o)}),
+  row(on?'👁 সিন দেখানো: চালু':'👁 সিন দেখানো: বন্ধ',()=>{save('receipt',on?'0':'1');chatPanel(o,ref)}),
+  row('📋 ব্লক লিস্ট দেখুন',()=>{const list=blocks().map(id=>{const b=row('…',async()=>{await setBlock(id,false);close()});user(id).then(u=>b.textContent=u.name+' · আনব্লক করুন');return b});
+   box.replaceChildren(el('b','','🚫 ব্লক করা প্রোফাইল'),...(list.length?list:[el('span','mut','কাউকে ব্লক করেননি।')]),row('ফিরে যান',()=>chatPanel(o,ref)))}),
+  row(blocked?'✅ আনব্লক করুন':'🚫 ব্লক করুন',()=>{close();blocked?setBlock(o,false):askBlock(o)}),
+  row('বন্ধ করুন',close));
+ v.replaceChildren(box)}
+const chatV5=chat;chat=async o=>{await chatV5(o);const id=pair(o);if(openChat===id)cmore.onclick=()=>chatPanel(o,doc(db,'chats',id))};
+
 </script>
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

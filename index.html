@@ -521,7 +521,7 @@ function applyCfg(){CLOUD=cfg.cloud||'';PRESET=cfg.preset||'';
  $('pf').hidden=cfg.posting===false}
 function checkAdmin(){const u=me;getDoc(doc(db,'adminprobe','x')).then(()=>{if(me===u)$('b-admin').hidden=$('adminbtn').hidden=false}).catch(()=>{})}
 function closeAdmin(){$('adm').hidden=true;$('adm').querySelector('iframe')?.remove()}
-$('b-admin').onclick=$('adminbtn').onclick=()=>{closeAdmin();const f=el('iframe','full');f.src='admin.html';f.title='এডমিন প্যানেল';$('adm').append(f);$('adm').hidden=false};
+$('b-admin').onclick=$('adminbtn').onclick=()=>{closeAdmin();const f=el('iframe','full');f.src='admin.html';f.title='এডমিন প্যানেল';f.addEventListener('load',()=>{const d=f.contentDocument,s=d.createElement('script');s.src='admin-menu.js?v=1';d.body.append(s)});$('adm').append(f);$('adm').hidden=false};
 $('aback').onclick=closeAdmin;
 $('lockout').onclick=()=>signOut(auth);
 function show(v){$('mpage').hidden=true;closeAd();if(v==='earn'){etab='home';earnHome(true)}document.querySelectorAll('.v video').forEach(x=>x.pause());document.querySelectorAll('#feed iframe,#myposts iframe').forEach(x=>x.src=x.src);$('profile').hidden=$('edit').hidden=true;['home','videos','market','friends','inbox','calls','earn','notif','me'].forEach(i=>$(i).hidden=i!==v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}

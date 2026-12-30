@@ -518,7 +518,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 </div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithCredential,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,getDoc,deleteDoc,onSnapshot,query,orderBy,limit,limitToLast,where,serverTimestamp,getCountFromServer,arrayUnion,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAcHw-g0tr_K_nFwoJ505kvkO2aPaPsZ0c",authDomain:"true-chat-6c196.firebaseapp.com",projectId:"true-chat-6c196",storageBucket:"true-chat-6c196.firebasestorage.app",messagingSenderId:"262363283328",appId:"1:262363283328:web:15c632e3af9b111a35cb65"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -553,7 +553,9 @@ $('af').onsubmit=async e=>{e.preventDefault();$('err').textContent='';
  $('ok').disabled=false};
 $('forgot').onclick=()=>{const email=$('em').value.trim();if(!email)return $('err').textContent='আগে ইমেইল লিখুন';
  sendPasswordResetEmail(auth,email).then(()=>$('err').textContent='একাউন্ট থাকলে রিসেট লিংক ইমেইলে যাবে (Spam-ও দেখুন)').catch(err)};
-$('in').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(err);
+$('in').onclick=async()=>{$('err').textContent='';const fa=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins?.FirebaseAuthentication;
+ try{if(!fa)return await signInWithPopup(auth,new GoogleAuthProvider());
+  const r=await fa.signInWithGoogle({skipNativeAuth:true});await signInWithCredential(auth,GoogleAuthProvider.credential(r.credential?.idToken))}catch(x){err(x)}};
 $('out').onclick=()=>signOut(auth);
 $('out').onclick=()=>{hangup(true);beat(true);clearInterval(presenceTimer);signOut(auth)};
 onAuthStateChanged(auth,u=>{if(!creating)enter(u)});
@@ -1798,7 +1800,7 @@ const amOpt=k=>({adId:amId(k),isTesting:adset.amTest!==false});
 let amReady=null,amBannerKey='',amSyncing=false,amBusy=false,amFailAt=0;
 const amInit=()=>amReady||(amReady=AM.initialize().catch(e=>{amReady=null;throw e}));
 const amSpace=h=>$('app').style.bottom=h?(h+8)+'px':'';
-if(AM){$('in').hidden=true; /* Google popup login does not work inside the app */
+if(AM){$('in').hidden=!window.Capacitor.Plugins?.FirebaseAuthentication; /* inside the app Google login needs the native plugin */
  AM.addListener('bannerAdSizeChanged',i=>amSpace(amBannerKey?i.height:0));
  AM.addListener('bannerAdFailedToLoad',()=>{amFailAt=Date.now();amBannerKey='failed';amSpace(0)});
  setInterval(amBanner,700)}

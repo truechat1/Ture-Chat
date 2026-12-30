@@ -19,14 +19,36 @@ jobs:
           rsync -a --exclude .git --exclude .github ./ ../app/www/
           cd ../app
           npm init -y
-          npm install @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9 @capacitor-community/admob@9.1.2
-          echo '{"appId":"com.truechat.app","appName":"True Chat","webDir":"www"}' > capacitor.config.json
+          npm install @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9 @capacitor-community/admob@9.1.2 @capacitor-firebase/authentication@9 firebase
+          echo '{"appId":"com.truechat.app","appName":"True Chat","webDir":"www","plugins":{"FirebaseAuthentication":{"skipNativeAuth":true,"providers":["google.com"]}}}' > capacitor.config.json
           npx cap add android
+          # google-services file: accept any name, prefer the one that has the SHA-1
+          G=$(grep -l certificate_hash "$GITHUB_WORKSPACE"/google-services*.json | head -n 1 || true)
+          if [ -z "$G" ]; then
+            G=$(ls "$GITHUB_WORKSPACE"/google-services*.json | head -n 1)
+            echo "::warning::google-services.json has no SHA-1, Google login will not work"
+          fi
+          cp "$G" android/app/google-services.json
+          sed -i 's/ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+          R=android/app/src/main/res
+          ICON="$GITHUB_WORKSPACE/icon-192.png"
+          for d in $R/mipmap-*dpi; do cp "$ICON" $d/ic_launcher.png; cp "$ICON" $d/ic_launcher_round.png; done
+          mkdir -p $R/drawable $R/mipmap-anydpi-v26
+          cp "$ICON" $R/drawable/appicon.png
+          echo '<shape xmlns:android="http://schemas.android.com/apk/res/android"><gradient android:angle="270" android:startColor="#FF2D6B" android:endColor="#9B3CFF"/></shape>' > $R/drawable/appicon_bg.xml
+          echo '<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/appicon" android:inset="16.7%"/>' > $R/drawable/appicon_fg.xml
+          for n in ic_launcher ic_launcher_round; do echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/appicon_bg"/><foreground android:drawable="@drawable/appicon_fg"/></adaptive-icon>' > $R/mipmap-anydpi-v26/$n.xml; done
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-7347136250101691~4915174775"/></application>#' $M
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/></manifest>#' $M
       - name: Build
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
         run: |
+          test -n "$DEBUG_KEYSTORE" || { echo "DEBUG_KEYSTORE secret is missing"; exit 1; }
+          export ANDROID_USER_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_USER_HOME"
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$ANDROID_USER_HOME/debug.keystore"
           cd ../app/android
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/TrueChat.apk"
@@ -34,3 +56,4 @@ jobs:
         with:
           name: TrueChat-apk
           path: TrueChat.apk
+

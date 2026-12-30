@@ -25,13 +25,6 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-7347136250101691~4915174775"/></application>#' $M
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/></manifest>#' $M
-          R=android/app/src/main/res
-          rm -rf $R/mipmap-anydpi-v26
-          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            d=$R/mipmap-${p%:*}
-            convert www/icon-512.png -resize ${p#*:}x${p#*:} $d/ic_launcher.png
-            cp $d/ic_launcher.png $d/ic_launcher_round.png
-          done
       - name: Build
         run: |
           cd ../app/android

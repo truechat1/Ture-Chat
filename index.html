@@ -858,7 +858,7 @@ const item=(icon,name,desc,f)=>{const b=btn('',f,'card gcard');b.append(el('span
 const num=n=>Number(n).toLocaleString('bn-BD');
 function walletCard(){const w=el('div','wallet'),two=el('div','two');
  for(const[t,v]of[['⭐ পয়েন্ট',num(points())],['৳ টাকা',money(balance())]]){const d=el('div');d.append(el('span','',t),el('b','',v));two.append(d)}
- w.append(el('span','','আমার ওয়ালেট'),two,btn('🔄 পয়েন্ট → টাকা',()=>go('convert')),btn('💸 টাকা তুলুন',()=>go('cash')));return w}
+ w.append(el('span','','আমার ওয়ালেট'),two,btn('💸 টাকা তুলুন',()=>go('cash')));return w}
 function wallet(box){box.replaceChildren(walletCard(),
  item('📺','অ্যাড ও গেম থেকে আয়','অ্যাড দেখুন, গেম খেলে পয়েন্ট জিতুন',()=>go('ads')),
  item('💼','মাইক্রো জব','ছোট কাজ করে সরাসরি টাকা আয়',()=>go('micro')))}
@@ -866,13 +866,7 @@ function microHome(box){const open=jobs.filter(j=>j.active&&!subs.some(s=>s.jobI
  box.replaceChildren(...back('💼 মাইক্রো জব'),stat('আমার টাকা',money(balance())),
  item('🧑‍💻','ফ্রিল্যান্সার ও বায়ার','কাজ করুন অথবা কাজ দিন',openMicro),
  item('📝','ট্রু চ্যাটের টাস্ক',open?num(open)+'টি কাজ খোলা আছে':'এখন কোনো কাজ নেই',()=>go('jobs')))}
-function convert(box){const rate=ecfg.rate||0,f=el('form','card col'),n=el('input'),out=el('b','price',money(0)),ok=el('button','go','টাকায় বদলান');
- n.type='number';n.min=100;n.step=100;n.required=true;n.placeholder='কত পয়েন্ট (১০০-এর গুণিতক)';
- n.oninput=()=>out.textContent=money(Math.floor(+n.value/100)*rate);
- f.append(el('b','','⭐ আপনার পয়েন্ট: '+num(points())),el('span','mut',rate?'১০০ পয়েন্ট = '+money(rate):'রেট এখনো ঠিক করা হয়নি'),n,out,ok);ok.disabled=!rate;
- f.onsubmit=async e=>{e.preventDefault();const p=+n.value;if(p>points()||p%100||p<100)return alert('পয়েন্ট ঠিক নেই');ok.disabled=true;
-  try{await addDoc(collection(db,'convs'),{uid:me.uid,points:p,amount:p/100*rate,at:serverTimestamp()});go('home')}catch(x){ok.disabled=false;fail(x)}};
- box.replaceChildren(...back('🔄 পয়েন্ট থেকে টাকা'),f)}
+function convert(box){box.replaceChildren(...back('⭐ পয়েন্ট'),el('p','center mut','পয়েন্ট শুধু অ্যাপের ভেতরে ব্যবহার করা যায়, টাকায় বদলানো যায় না।'))}
 /* games */
 const GAMES=[['tap','🎯','বল ট্যাপ'],['memory','🧠','জোড়া মেলাও'],['math','➕','দ্রুত অঙ্ক']];
 const used=g=>plays.filter(p=>p.game===g&&p.id.split('_').at(-2)===String(day())).length;
@@ -1180,7 +1174,7 @@ function history_(box){const rows=[];const add=(label,val,at,up)=>rows.push({lab
 walletCard=()=>{const h=el('div','xhead'),l=el('div','lbl'),eye=btn('',()=>{hide=!hide;save('hide',hide?'1':'');earnHome(true)});eye.append(ic('eye'));eye.setAttribute('aria-label','ব্যালেন্স দেখান বা লুকান');l.append(el('span','','মোট ব্যালেন্স'),eye);
  const s=el('div','sub');s.append(el('span','','⭐ পয়েন্ট: '+hm(num(points()))+'  ·  মোট আয়: '),el('span','up',hm(money(earned()))));h.append(l,el('div','val',hm(money(balance()))),s);return h};
 wallet=box=>{const cta=el('div','xcta');cta.append(btn('টাকা তুলুন',()=>go('cash'),'go'),btn('ড্যাশবোর্ড',()=>go('jobdash')));
- const g=el('div','xgrid');for(const[i,t,f]of[['play','অ্যাড দেখুন',()=>go('ads')],['game','গেম',()=>go('games')],['work','মাইক্রো জব',()=>go('jobs')],['plus','জব দিন',postJob],['user','জব অ্যাকাউন্ট',()=>openMicro('me')],['clock','হিসাব',()=>go('history')],['cash','ডিপোজিট',()=>go('deposit')],['swap','কনভার্ট',()=>go('convert')]]){const b=btn('',f),x=el('i');x.append(ic(i));b.append(x,el('span','',t));g.append(b)}
+ const g=el('div','xgrid');for(const[i,t,f]of[['play','অ্যাড দেখুন',()=>go('ads')],['game','গেম',()=>go('games')],['work','মাইক্রো জব',()=>go('jobs')],['plus','জব দিন',postJob],['user','জব অ্যাকাউন্ট',()=>openMicro('me')],['clock','হিসাব',()=>go('history')],['cash','ডিপোজিট',()=>go('deposit')]]){const b=btn('',f),x=el('i');x.append(ic(i));b.append(x,el('span','',t));g.append(b)}
  box.replaceChildren(walletCard(),cta,g,el('h3','','জব বোর্ড'),jobBoard())};
 earnHome=force=>{if(!me)return;const box=$('arena');
  if(gprof===undefined)return box.replaceChildren(el('p','center mut','লোড হচ্ছে…'));if(!gprof)return joinEarn(box);
@@ -1200,7 +1194,7 @@ async function paintDash(){if(!me)return;const mine=[...sources.values()].flat()
  const tile=(i,n,t,f)=>{const b=btn('',f);b.append(ic(i),el('b','',n),el('span','',t));return b};
  const likes=()=>mine.reduce((t,p)=>t+(likeCount.get(p.ref.path)||0),0);
  const draw=()=>dash.replaceChildren(tile('edit',num(mine.length),'পোস্ট',()=>$('myposts').scrollIntoView({behavior:'smooth'})),tile('heart',num(likes()),'লাইক',()=>{}),tile('friends',num(links.filter(l=>l.status==='accepted').length),'বন্ধু',()=>show('friends')),
-  tile('star',num(points()),'পয়েন্ট',()=>{show('earn');go('convert')}),tile('cash',money(balance()),'ব্যালেন্স',()=>show('earn')),tile('bag',num(sales.length+buys.length),'অর্ডার',()=>openMarket(sales.length?'dash':'orders')));draw();
+  tile('star',num(points()),'পয়েন্ট',()=>show('earn')),tile('cash',money(balance()),'ব্যালেন্স',()=>show('earn')),tile('bag',num(sales.length+buys.length),'অর্ডার',()=>openMarket(sales.length?'dash':'orders')));draw();
  await Promise.all(mine.filter(p=>!likeCount.has(p.ref.path)).slice(0,30).map(p=>getCountFromServer(collection(p.ref,'likes')).then(c=>likeCount.set(p.ref.path,c.data().count)).catch(()=>{})));draw()}
 const paintMe0=paintMe;paintMe=()=>{paintMe0();meCard.querySelector('.cover').style.backgroundImage=coverOf(myInfo)};
 const show0=show;show=v=>{show0(v);if(v==='me'){likeCount.clear();paintDash()}};
@@ -1789,21 +1783,51 @@ const earnStartG=earnStart;earnStart=()=>{gpts=[];adset={};earnStartG();
  stops.push(onSnapshot(doc(db,'config','adset'),d=>{adset=d.data()||{};paintAds();earnHome()},()=>{}));
  stops.push(onSnapshot(query(collection(db,'gamepts'),where('uid','==',me.uid)),q=>{gpts=q.docs.map(d=>({...d.data(),id:d.id}));earnHome()},()=>{}))};
 const adsOn=()=>adset.on!==false;
+/* ===== AdMob (only inside the Android app) ===== */
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+const AM=NATIVE?window.Capacitor.Plugins?.AdMob:null;
+const AMDEF={amBanner:'ca-app-pub-7347136250101691/6398336359',amRewarded:'ca-app-pub-7347136250101691/3173407218',amInterstitial:''};
+const amId=k=>adset[k]??AMDEF[k];
+const amOpt=k=>({adId:amId(k),isTesting:adset.amTest!==false});
+let amReady=null,amBannerKey='',amSyncing=false,amBusy=false,amFailAt=0;
+const amInit=()=>amReady||(amReady=AM.initialize().catch(e=>{amReady=null;throw e}));
+const amSpace=h=>$('app').style.bottom=h?(h+8)+'px':'';
+if(AM){$('in').hidden=true; /* Google popup login does not work inside the app */
+ AM.addListener('bannerAdSizeChanged',i=>amSpace(amBannerKey?i.height:0));
+ AM.addListener('bannerAdFailedToLoad',()=>{amFailAt=Date.now();amBannerKey='failed';amSpace(0)});
+ setInterval(amBanner,700)}
+/* the banner is shown only on the earn screen, never over a game or another ad */
+async function amBanner(){if(!AM||amSyncing)return;
+ const open=!!me&&!$('earn').hidden&&!$('main').hidden&&adsOn()&&!!amId('amBanner')&&$('adbox').hidden&&!closeFull&&!amBusy&&!document.querySelector('#main .sheet:not([hidden])');
+ const key=open?amId('amBanner')+'|'+(adset.amTest!==false):'';
+ if(key===amBannerKey||(amBannerKey==='failed'&&open&&Date.now()-amFailAt<60000))return;
+ amSyncing=true;
+ try{await amInit();if(amBannerKey){await AM.removeBanner().catch(()=>{});amBannerKey='';amSpace(0)}
+  if(key){amBannerKey=key;await AM.showBanner({...amOpt('amBanner'),adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0})}}
+ catch(e){amFailAt=Date.now();amBannerKey='failed';amSpace(0)}
+ amSyncing=false}
+async function amRewarded(done){if(amBusy)return;if(!adsOn()||!amId('amRewarded'))return alert('অ্যাড বন্ধ আছে, তাই পয়েন্ট যোগ হবে না');
+ amBusy=true;const wait=el('div','adfull');wait.append(el('b','','অ্যাড লোড হচ্ছে…'));$('app').append(wait);let got=false;
+ try{await amInit();await AM.prepareRewardVideoAd(amOpt('amRewarded'));await AM.showRewardVideoAd();got=true}
+ catch(e){if(e.code!=='REWARDED_AD_CANCELLED')alert('অ্যাড পাওয়া যায়নি, একটু পরে আবার চেষ্টা করুন')}
+ wait.remove();amBusy=false;if(got)await done()}
+async function amInterstitial(){if(amBusy||!adsOn()||!amId('amInterstitial')||Date.now()-lastInter<90000)return;lastInter=Date.now();
+ try{await amInit();await AM.prepareInterstitial(amOpt('amInterstitial'));await AM.showInterstitial()}catch(e){}}
 function adFrame(code){const f=el('iframe');f.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox';f.srcdoc='<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;text-align:center">'+code;f.title='বিজ্ঞাপন';return f}
 /* banners exist only while the earn screen is open; they are reloaded only when the code changes */
-function paintAds(){const open=!$('earn').hidden&&!!me;
+function paintAds(){const open=!NATIVE&&!$('earn').hidden&&!!me;
  [['ad-top','top'],['ad-bot','bottom']].forEach(([id,key],i)=>{const box=$(id),code=open&&adsOn()&&(adset[key]||(i?'':(ecfg.units||[]).find(Boolean)))||'';
   if((box.dataset.code||'')===code)return;box.dataset.code=code;box.hidden=!code;box.replaceChildren(...(code?[adFrame(code)]:[]))})}
 let natEl=null;
-function nativeAd(){const code=adsOn()&&adset.native;if(!code)return[];if(natEl?.dataset.code!==code){natEl=adFrame(code);natEl.className='adnative';natEl.dataset.code=code}return[natEl]}
+function nativeAd(){const code=!NATIVE&&adsOn()&&adset.native;if(!code)return[];if(natEl?.dataset.code!==code){natEl=adFrame(code);natEl.className='adnative';natEl.dataset.code=code}return[natEl]}
 let lastInter=0,closeFull=null;
 function fullAd(code,title){closeFull?.();const w=el('div','adfull'),info=el('b','',title),f=adFrame(code),bar=el('div','row');w.append(info,f,bar);$('app').append(w);
  const x={w,info,f,bar,stop:[]};closeFull=x.close=()=>{x.stop.forEach(s=>s());w.remove();closeFull=null};return x}
-function interstitial(){if(!adsOn()||!adset.interstitial||Date.now()-lastInter<90000)return;lastInter=Date.now();
+function interstitial(){if(NATIVE)return void(AM&&amInterstitial());if(!adsOn()||!adset.interstitial||Date.now()-lastInter<90000)return;lastInter=Date.now();
  const a=fullAd(adset.interstitial,'বিজ্ঞাপন'),b=btn('বন্ধ করুন',a.close);let n=5;b.disabled=true;a.bar.append(b);
  const t=setInterval(()=>{if(--n<=0){b.disabled=false;clearInterval(t)}},1000);a.stop.push(()=>clearInterval(t))}
 /* points are written only from the claim button, which unlocks after the ad is finished */
-function rewardedAd(done){if(!adsOn()||!adset.rewarded)return alert('অ্যাড এখনো সেট করা হয়নি, তাই পয়েন্ট যোগ হবে না');
+function rewardedAd(done){if(NATIVE)return AM?amRewarded(done):alert('এই অ্যাপে অ্যাড চালু নেই');if(!adsOn()||!adset.rewarded)return alert('অ্যাড এখনো সেট করা হয়নি, তাই পয়েন্ট যোগ হবে না');
  const a=fullAd(adset.rewarded,''),signal=adset.mode==='signal',claim=btn('🎁 পয়েন্ট নিন',async()=>{claim.disabled=true;a.close();await done()},'go');
  claim.disabled=true;a.bar.append(claim,btn('বন্ধ করুন',a.close));let left=Math.max(5,+adset.seconds||15),loaded=false;
  a.f.onload=()=>loaded=true;

@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:system-ui,'Noto Sans Bengali',sans-serif}
 main{max-width:520px;margin:auto;padding:14px}
 .col{display:flex;flex-direction:column;gap:8px}.row{flex-wrap:wrap}.shot{max-width:100%;border-radius:10px}.card{background:#17171f;border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
-input,textarea,button{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}
+input,textarea,select,button{font:inherit;border:0;border-radius:12px;padding:11px;background:#262632;color:#fff}
 button{cursor:pointer}.go{background:linear-gradient(120deg,#ff2d6f,#a23bff);font-weight:700}
 label.sw{display:flex;justify-content:space-between;align-items:center}label.sw input{width:22px;height:22px}
 .row{display:flex;gap:8px;align-items:center}.row span{flex:1;overflow-wrap:anywhere}
@@ -36,6 +36,7 @@ label.sw{display:flex;justify-content:space-between;align-items:center}label.sw 
 <button class="go">সেভ করুন</button><span id="st" role="status"></span></form>
 <div class="card"><b>💸 টাকা তোলার অনুরোধ</b><div id="wds" class="col"></div></div>
 <div class="card"><b>📝 জমা পড়া কাজ (যাচাই করুন)</b><div id="subs" class="col"></div></div>
+<form class="card" id="xf"><b>📢 অ্যাড কন্ট্রোল</b><label class="sw">সব অ্যাড চালু<input type="checkbox" id="x-on"></label><label>ব্যানার (উপরে)<textarea id="x-top" rows="3" placeholder="অ্যাড কোড পেস্ট করুন (ফাঁকা = বন্ধ)"></textarea></label><label>ব্যানার (নিচে)<textarea id="x-bottom" rows="3" placeholder="অ্যাড কোড পেস্ট করুন (ফাঁকা = বন্ধ)"></textarea></label><label>নেটিভ / বক্স অ্যাড (গেম পেজে)<textarea id="x-native" rows="3" placeholder="অ্যাড কোড পেস্ট করুন (ফাঁকা = বন্ধ)"></textarea></label><label>ফুল স্ক্রিন অ্যাড (গেমে ঢোকার সময়)<textarea id="x-interstitial" rows="3" placeholder="অ্যাড কোড পেস্ট করুন (ফাঁকা = বন্ধ)"></textarea></label><label>রিওয়ার্ড অ্যাড (দেখলে পয়েন্ট)<textarea id="x-rewarded" rows="3" placeholder="অ্যাড কোড পেস্ট করুন (ফাঁকা = বন্ধ)"></textarea></label><label class="sw">পয়েন্টের শর্ত<select id="x-mode"><option value="timer">নির্দিষ্ট সময় দেখলে</option><option value="signal">অ্যাড থেকে সিগন্যাল এলে</option></select></label><label class="sw">কত সেকেন্ড দেখতে হবে<input type="number" id="x-seconds" min="0" step="1" style="width:110px" required></label><label class="sw">দিনে স্পিন সীমা<input type="number" id="x-spinLimit" min="0" step="1" style="width:110px" required></label><label>চাকার ৮টি পয়েন্ট (কমা দিয়ে)<input id="x-spin" required></label><label class="sw">প্রতি পাজলে পয়েন্ট<input type="number" id="x-puzzlePoints" min="0" step="1" style="width:110px" required></label><label class="sw">দিনে পাজল সীমা<input type="number" id="x-puzzleLimit" min="0" step="1" style="width:110px" required></label><button class="go">সেভ করুন</button></form>
 <form class="card" id="ef"><b>⭐ পয়েন্ট ও অ্যাড ইউনিট</b>
 <label class="sw">১০০ পয়েন্ট = কত টাকা<input type="number" id="e-rate" min="0.01" step="0.01" style="width:110px" required></label>
 <label class="sw">প্রতি জয়ে পয়েন্ট<input type="number" id="e-points" min="1" style="width:110px" required></label>
@@ -81,10 +82,12 @@ const when=(c,q,draw,empty)=>stops.push(onSnapshot(q,s=>$(c).replaceChildren(...
 const button=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;return b};
 const item=(x,ref)=>{const r=el('div','row');r.append(el('span','',x.title+' · '+money(x.reward)+(x.active?'':' (বন্ধ)')),button(x.active?'বন্ধ':'চালু',()=>updateDoc(ref,{active:!x.active}).catch(fail)),button('মুছুন',()=>confirm('মুছবেন?')&&deleteDoc(ref).catch(fail)));return r};
 async function totals(uid){const get=async c=>(await getDocs(query(collection(db,c),where('uid','==',uid)))).docs.map(d=>d.data());
- const [v,s,w,g,p,cv,bn,rf]=await Promise.all(['adviews','subs','withdraws','gsubs','plays','convs','bonus','refs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
- return{fake:sum(cv,'points')>sum(p,'points')+sum(bn,'points')+sum(rf,'points'),earned:sum(cv,'amount')+sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
+ const [v,s,w,g,p,cv,bn,rf,gm]=await Promise.all(['adviews','subs','withdraws','gsubs','plays','convs','bonus','refs','gamepts'].map(c=>get(c).catch(()=>[]))),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+ return{fake:sum(cv,'points')>sum(p,'points')+sum(bn,'points')+sum(rf,'points')+sum(gm,'points'),earned:sum(cv,'amount')+sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
 function earnAdmin(){
  getDoc(doc(db,'config','earn')).then(d=>{const c=d.data()||{};$('e-rate').value=(c.rate||100)/100;$('e-points').value=c.points||10;$('e-plays').value=c.plays||3;[0,1,2].forEach(n=>$('u'+n).value=c.units?.[n]||'')}).catch(fail);
+ getDoc(doc(db,'config','adset')).then(d=>{const c={on:true,seconds:15,spinLimit:40,spin:[10,0,2,3,4,5,6,8],puzzlePoints:5,puzzleLimit:20,mode:'timer',...d.data()};
+  $('x-on').checked=c.on;XT.forEach(k=>$('x-'+k).value=c[k]||'');XN.forEach(k=>$('x-'+k).value=c[k]);$('x-mode').value=c.mode;$('x-spin').value=c.spin.join(',')}).catch(fail);
  when('ads',collection(db,'ads'),item,'কোনো অ্যাড নেই');
  when('jobs',collection(db,'jobs'),item,'কোনো কাজ নেই');
  when('subs',query(collection(db,'subs'),where('status','==','pending'),limit(50)),(x,ref)=>{const c=el('div','col'),r=el('div','row');c.append(el('b','',x.name+' · '+x.title+' · '+money(x.reward)),el('span','',x.proof));
@@ -97,6 +100,11 @@ function earnAdmin(){
 const shrink=async file=>{const b=await createImageBitmap(file),k=Math.min(1,900/Math.max(b.width,b.height)),c=el('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.drawImage(b,0,0,c.width,c.height);
  let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>250000&&q>.3){q-=.12;d=c.toDataURL('image/jpeg',q)}return d};
 $('ef').onsubmit=async e=>{e.preventDefault();try{await setDoc(doc(db,'config','earn'),{rate:Math.round(+$('e-rate').value*100),points:Math.round(+$('e-points').value),plays:Math.round(+$('e-plays').value),units:[0,1,2].map(n=>$('u'+n).value.trim())});alert('সেভ হয়েছে')}catch(x){fail(x)}};
+const XT=['top','bottom','native','interstitial','rewarded'],XN=['seconds','spinLimit','puzzlePoints','puzzleLimit'];
+$('xf').onsubmit=async e=>{e.preventDefault();const d={on:$('x-on').checked,mode:$('x-mode').value};XT.forEach(k=>d[k]=$('x-'+k).value.trim());
+ for(const k of XN){const n=Number($('x-'+k).value);if(!Number.isInteger(n)||n<0||n>1000)return alert('সংখ্যা ঠিক নেই');d[k]=n}
+ d.spin=$('x-spin').value.split(',').map(x=>Number(x.trim()));if(d.spin.length!==8||d.spin.some(n=>!Number.isInteger(n)||n<0||n>1000))return alert('চাকার জন্য ঠিক ৮টি সংখ্যা দিন');
+ try{await setDoc(doc(db,'config','adset'),d);alert('সেভ হয়েছে')}catch(x){fail(x)}};
 $('adf').onsubmit=async e=>{e.preventDefault();try{const f=$('a-img').files[0],img=f?await shrink(f):'',video=$('a-video').value.trim();
  if(!img&&!video)return alert('ছবি অথবা ভিডিও লিংক দিন');
  await addDoc(collection(db,'ads'),{title:$('a-title').value.trim(),img,video,link:$('a-link').value.trim(),seconds:Math.round(+$('a-sec').value),reward:Math.round(+$('a-rew').value*100),active:true,createdAt:serverTimestamp()});$('adf').reset()}catch(x){fail(x)}};

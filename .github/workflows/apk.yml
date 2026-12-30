@@ -56,4 +56,3 @@ jobs:
         with:
           name: TrueChat-apk
           path: TrueChat.apk
-

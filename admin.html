@@ -81,8 +81,8 @@ const when=(c,q,draw,empty)=>stops.push(onSnapshot(q,s=>$(c).replaceChildren(...
 const button=(t,f)=>{const b=el('button','',t);b.type='button';b.onclick=f;return b};
 const item=(x,ref)=>{const r=el('div','row');r.append(el('span','',x.title+' · '+money(x.reward)+(x.active?'':' (বন্ধ)')),button(x.active?'বন্ধ':'চালু',()=>updateDoc(ref,{active:!x.active}).catch(fail)),button('মুছুন',()=>confirm('মুছবেন?')&&deleteDoc(ref).catch(fail)));return r};
 async function totals(uid){const get=async c=>(await getDocs(query(collection(db,c),where('uid','==',uid)))).docs.map(d=>d.data());
- const [v,s,w,g,p,cv]=await Promise.all(['adviews','subs','withdraws','gsubs','plays','convs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
- return{fake:sum(cv,'points')>sum(p,'points'),earned:sum(cv,'amount')+sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
+ const [v,s,w,g,p,cv,bn,rf]=await Promise.all(['adviews','subs','withdraws','gsubs','plays','convs','bonus','refs'].map(get)),sum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+ return{fake:sum(cv,'points')>sum(p,'points')+sum(bn,'points')+sum(rf,'points'),earned:sum(cv,'amount')+sum(v,'reward')+sum([...s,...g].filter(x=>x.status==='approved'),'reward'),paid:sum(w.filter(x=>x.status==='paid'),'amount'),ads:v.length}}
 function earnAdmin(){
  getDoc(doc(db,'config','earn')).then(d=>{const c=d.data()||{};$('e-rate').value=(c.rate||100)/100;$('e-points').value=c.points||10;$('e-plays').value=c.plays||3;[0,1,2].forEach(n=>$('u'+n).value=c.units?.[n]||'')}).catch(fail);
  when('ads',collection(db,'ads'),item,'কোনো অ্যাড নেই');
